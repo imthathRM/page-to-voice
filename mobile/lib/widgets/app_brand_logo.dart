@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+
+/// Rounded-square Page to Voice brand mark seen across auth and dashboard views.
+class AppBrandLogo extends StatelessWidget {
+  const AppBrandLogo({
+    super.key,
+    this.size = 54,
+    this.badgeIcon,
+  });
+
+  final double size;
+  final IconData? badgeIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = size * 0.28;
+    final iconSize = size * 0.50;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x220D6E61),
+                blurRadius: 14,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Icon(
+              Icons.menu_book_rounded,
+              color: Colors.white,
+              size: iconSize,
+            ),
+          ),
+        ),
+        if (badgeIcon != null)
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: Container(
+              width: size * 0.42,
+              height: size * 0.42,
+              decoration: BoxDecoration(
+                color: AppColors.primaryDark,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.background, width: 2),
+              ),
+              child: Icon(
+                badgeIcon,
+                color: Colors.white,
+                size: size * 0.22,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
