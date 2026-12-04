@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:page_to_voice/main.dart';
+import 'package:page_to_voice/screens/home_dashboard_screen.dart';
+import 'package:page_to_voice/theme/app_theme.dart';
 
 void main() {
   testWidgets('Navigates from Login to Create Account and back',
@@ -57,7 +59,7 @@ void main() {
     expect(find.text('Welcome Back'), findsOneWidget);
   });
 
-  testWidgets('Mock Login navigates to Home Dashboard with Figma elements',
+  testWidgets('Login navigates to empty-state Home Dashboard',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
@@ -69,12 +71,32 @@ void main() {
     expect(find.text('Sync Ready'), findsOneWidget);
     expect(find.text('Import New Document'), findsOneWidget);
     expect(find.text('Choose PDF'), findsOneWidget);
-    expect(find.text('14'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('Continue Listening'), findsOneWidget);
-    expect(find.text('Recent Audiobooks'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
+    expect(find.text('No books yet'), findsOneWidget);
+    expect(find.text('Upload a document to get started.'), findsOneWidget);
+    expect(find.text('Clean Code'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Books'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('Selecting a PDF shows temporary frontend message only',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: HomeDashboardScreen(
+          onPickPdf: () async => 'chapter_notes.pdf',
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('Choose PDF'));
+    await tester.tap(find.text('Choose PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('File selected: chapter_notes.pdf'), findsNWidgets(2));
+    expect(find.text('No books yet'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
   });
 }

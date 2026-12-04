@@ -1,39 +1,98 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/mock_data.dart';
 import '../routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_brand_logo.dart';
-import '../widgets/audiobook_cover.dart';
 import '../widgets/auth_widgets.dart';
 
-/// Screen 5: Home Dashboard matching the Figma reference.
+/// Optional callback used to override the system PDF picker in tests.
+typedef PdfFilePicker = Future<String?> Function();
+
+/// Screen 5: Home Dashboard in clean empty state with frontend-only PDF selection.
 class HomeDashboardScreen extends StatefulWidget {
-  const HomeDashboardScreen({super.key});
+  const HomeDashboardScreen({
+    super.key,
+    this.onPickPdf,
+  });
+
+  final PdfFilePicker? onPickPdf;
 
   @override
   State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
 }
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
-  String? _playingBookId;
-
-  void _togglePlayback(String bookId, String title) {
-    setState(() {
-      _playingBookId = _playingBookId == bookId ? null : bookId;
-    });
-    final isNowPlaying = _playingBookId == bookId;
-    _showFeedback(
-      isNowPlaying
-          ? 'Mock preview playing: ${title.replaceAll('\n', ' ')}'
-          : 'Mock preview paused',
-    );
-  }
+  String? _selectedPdfName;
+  bool _isOpeningPicker = false;
 
   void _showFeedback(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _handleChoosePdf() async {
+    if (_isOpeningPicker) {
+      return;
+    }
+    setState(() {
+      _isOpeningPicker = true;
+    });
+
+    try {
+      final String? pickedName;
+      if (widget.onPickPdf != null) {
+        pickedName = await widget.onPickPdf!();
+      } else {
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['pdf'],
+        );
+        pickedName = (result != null && result.files.isNotEmpty)
+            ? result.files.single.name
+            : null;
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isOpeningPicker = false;
+        if (pickedName != null && pickedName.trim().isNotEmpty) {
+          _selectedPdfName = pickedName.trim();
+        }
+      });
+
+      if (pickedName != null && pickedName.trim().isNotEmpty) {
+        _showFeedback('File selected: ${pickedName.trim()}');
+      }
+    } on PlatformException {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isOpeningPicker = false;
+      });
+      _showFeedback('Unable to open the PDF file picker.');
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isOpeningPicker = false;
+      });
+      _showFeedback('Unable to open the PDF file picker.');
+    }
+  }
+
+  void _clearSelectedFile() {
+    setState(() {
+      _selectedPdfName = null;
+    });
   }
 
   void _handleBottomNavTap(int index) {
@@ -67,23 +126,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           const SizedBox(height: AppSpacing.lg),
           _buildStatisticsRow(),
           const SizedBox(height: AppSpacing.xl),
-          _buildContinueListeningHeader(context),
+          _buildLibrarySectionHeader(context),
           const SizedBox(height: AppSpacing.md),
-          _buildContinueListeningCard(context),
+          _buildEmptyLibraryCard(context),
           const SizedBox(height: AppSpacing.xl),
-          _buildRecentAudiobooksHeader(context),
-          const SizedBox(height: AppSpacing.md),
-          ...MockAppData.recentAudiobooks.map(
-            (book) => Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: _RecentAudiobookCard(
-                book: book,
-                isPlaying: _playingBookId == book.id,
-                onPlayTap: () => _togglePlayback(book.id, book.title),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
           const SoftCalloutBox(
             icon: Icons.lightbulb_outline_rounded,
             backgroundColor: AppColors.infoSoft,
@@ -150,7 +196,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Signed in (Mock User)',
+                        'Signed in (Frontend Preview)',
                         style: Theme.of(sheetContext).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
@@ -285,14 +331,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
                 const SizedBox(height: 14),
                 FilledButton(
-                  onPressed: () {
-                    _showFeedback(
-                      'Choose PDF is a mock interaction only in Phase 1.',
-                    );
-                  },
+                  onPressed: _isOpeningPicker ? null : _handleChoosePdf,
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: AppColors.primaryDark,
+                    disabledBackgroundColor: const Color(0xFFE2E8F0),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 10,
@@ -331,21 +374,21 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         Expanded(
           child: _StatCard(
             label: 'LIBRARY',
-            value: '${MockAppData.libraryCount}',
+            value: '${MockAppData.emptyLibraryCount}',
             icon: Icons.library_books_outlined,
-            footerIcon: Icons.trending_up_rounded,
-            footerText: MockAppData.libraryDelta,
-            footerColor: AppColors.primary,
+            footerIcon: Icons.menu_book_outlined,
+            footerText: MockAppData.emptyLibrarySubtitle,
+            footerColor: AppColors.textSecondary,
           ),
         ),
         SizedBox(width: AppSpacing.md),
         Expanded(
           child: _StatCard(
             label: 'ACTIVE',
-            value: '${MockAppData.activeCount}',
+            value: '${MockAppData.emptyActiveCount}',
             icon: Icons.graphic_eq_rounded,
             footerIcon: Icons.headphones_outlined,
-            footerText: MockAppData.activeSubtitle,
+            footerText: MockAppData.emptyActiveSubtitle,
             footerColor: AppColors.textSecondary,
           ),
         ),
@@ -353,209 +396,121 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  Widget _buildContinueListeningHeader(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      children: [
-        Text('Continue Listening', style: textTheme.titleLarge),
-        const SizedBox(width: 8),
-        const SoftPillBadge(
-          label: 'Resume',
-          backgroundColor: AppColors.infoSoft,
-          borderColor: AppColors.infoBorder,
-          foregroundColor: AppColors.primary,
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          fontSize: 11,
-        ),
-        const Spacer(),
-        GestureDetector(
-          onTap: () {
-            _showFeedback('View All is outside the Phase 1 scope.');
-          },
-          child: const Text(
-            'View All',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildContinueListeningCard(BuildContext context) {
-    const book = MockAppData.continueListening;
-    final isPlaying = _playingBookId == book.id;
-
-    return SurfaceCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      borderRadius: AppRadii.xl,
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AudiobookCover(
-                style: book.coverStyle,
-                width: 70,
-                height: 88,
-                showAudioBadge: true,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        SoftPillBadge(
-                          label: book.modeLabel,
-                          backgroundColor: AppColors.infoSoft,
-                          borderColor: AppColors.infoBorder,
-                          foregroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          fontSize: 11,
-                        ),
-                        if (book.speedLabel != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '• ${book.speedLabel}',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      book.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                          ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      book.author,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.bookmark_border_rounded,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            book.chapterSubtitle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: AppColors.primary,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: () => _togglePlayback(book.id, book.title),
-                  customBorder: const CircleBorder(),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                book.elapsedTime ?? '',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              Text(
-                book.progressLabel,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              Text(
-                book.totalTime ?? '',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            child: LinearProgressIndicator(
-              value: book.progress,
-              minHeight: 6,
-              backgroundColor: AppColors.inputFill,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.primary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentAudiobooksHeader(BuildContext context) {
+  Widget _buildLibrarySectionHeader(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('Recent Audiobooks', style: textTheme.titleLarge),
+        Text('Your Library', style: textTheme.titleLarge),
         Text(
-          'Updated today',
+          'Empty',
           style: textTheme.bodySmall?.copyWith(fontSize: 12),
         ),
       ],
+    );
+  }
+
+  Widget _buildEmptyLibraryCard(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xl,
+        vertical: AppSpacing.xxl,
+      ),
+      borderRadius: AppRadii.xl,
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: AppColors.infoSoft,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.infoBorder),
+            ),
+            child: const Icon(
+              Icons.menu_book_outlined,
+              size: 26,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            MockAppData.emptyStateTitle,
+            style: textTheme.titleLarge?.copyWith(fontSize: 17),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            MockAppData.emptyStateSubtitle,
+            style: textTheme.bodyMedium?.copyWith(fontSize: 13.5),
+            textAlign: TextAlign.center,
+          ),
+          if (_selectedPdfName != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                border: Border.all(color: AppColors.primarySoftBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.picture_as_pdf_outlined,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'File selected: $_selectedPdfName',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: _clearSelectedFile,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          OutlinedButton.icon(
+            onPressed: _isOpeningPicker ? null : _handleChoosePdf,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.primarySoftBorder),
+              backgroundColor: AppColors.tintedCard,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+            ),
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: const Text('Select PDF Document'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -634,105 +589,6 @@ class _StatCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RecentAudiobookCard extends StatelessWidget {
-  const _RecentAudiobookCard({
-    required this.book,
-    required this.isPlaying,
-    required this.onPlayTap,
-  });
-
-  final MockAudiobook book;
-  final bool isPlaying;
-  final VoidCallback onPlayTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      padding: const EdgeInsets.all(14),
-      borderRadius: AppRadii.lg,
-      child: Row(
-        children: [
-          AudiobookCover(
-            style: book.coverStyle,
-            width: 52,
-            height: 64,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  book.title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  book.chapterSubtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 7),
-                Row(
-                  children: [
-                    SoftPillBadge(
-                      label: book.modeLabel,
-                      backgroundColor: AppColors.infoSoft,
-                      borderColor: AppColors.infoBorder,
-                      foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      fontSize: 11,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      book.progressLabel,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: AppColors.infoSoft,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onPlayTap,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(
-                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-              ),
-            ),
           ),
         ],
       ),
