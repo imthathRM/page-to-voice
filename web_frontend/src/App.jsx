@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AuthProvider from './context/AuthProvider';
 import useAuth from './context/useAuth';
+import syncService from './api/syncService';
 import Navbar from './components/layout/Navbar';
 import LoginScreen from './components/screens/LoginScreen';
 import RegisterScreen from './components/screens/RegisterScreen';
@@ -33,6 +34,16 @@ function AppContent() {
   const [activeAudio, setActiveAudio] = useState(null);
 
   const baseUrl = getBaseUrl() || 'http://localhost:8000';
+
+  // Auto-sync offline SQLite queue when connectivity returns
+  useEffect(() => {
+    if (!user || user.isLocalPreview) return;
+    const handleOnline = () => {
+      syncService.syncNow().catch(() => {});
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [user]);
 
   // Determine active screen based on explicit navigation or user authentication status
   const activeScreen = navScreen ?? (user ? 'dashboard' : 'login');

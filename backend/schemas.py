@@ -214,3 +214,237 @@ class AvailableVoicesResponse(BaseModel):
     language: str
     voices: List[VoiceItem]
 
+
+# ==========================================
+# ROLES & ADMIN SCHEMAS
+# ==========================================
+class RoleResponse(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RoleAssignRequest(BaseModel):
+    role_name: str = Field(..., pattern="^(user|admin)$")
+
+
+# ==========================================
+# USER SETTINGS SCHEMAS
+# ==========================================
+class UserSettingsResponse(BaseModel):
+    id: int
+    user_id: int
+    playback_speed: float
+    preferred_language: str
+    preferred_voice: Optional[str] = None
+    theme: str
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserSettingsUpdate(BaseModel):
+    playback_speed: Optional[float] = Field(None, ge=0.5, le=3.0)
+    preferred_language: Optional[str] = Field(None, min_length=2, max_length=20)
+    preferred_voice: Optional[str] = Field(None, max_length=100)
+    theme: Optional[str] = Field(None, pattern="^(light|dark|system)$")
+
+
+# ==========================================
+# DOCUMENT SHARING SCHEMAS
+# ==========================================
+class DocumentShareCreate(BaseModel):
+    recipient_email: EmailStr
+    permission: str = Field("listen", pattern="^(view|listen|edit)$")
+
+
+class DocumentShareResponse(BaseModel):
+    id: int
+    document_id: int
+    shared_by_user_id: int
+    shared_with_user_id: int
+    shared_with_email: Optional[str] = None
+    shared_with_username: Optional[str] = None
+    permission: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SharedDocumentResponse(DocumentResponse):
+    permission: str
+    shared_by_username: Optional[str] = None
+
+
+# ==========================================
+# AUDIOBOOKS & AUDIO ASSETS SCHEMAS
+# ==========================================
+class AudioAssetResponse(BaseModel):
+    id: int
+    audiobook_id: int
+    chapter_id: Optional[int] = None
+    asset_scope: str = "chapter"
+    scope_key: str = "chap_0"
+    chunk_index: int
+    file_url: str
+    file_format: str
+    duration_seconds: float
+    file_size_bytes: Optional[int] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProcessingJobResponse(BaseModel):
+    id: int
+    document_id: int
+    audiobook_id: Optional[int] = None
+    job_type: str
+    stage: Optional[str] = None
+    status: str
+    progress_percentage: int = 0
+    retry_count: int = 0
+    error_message: Optional[str] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AudiobookCreate(BaseModel):
+    title: Optional[str] = Field(None, max_length=255)
+    version_type: str = Field("full", pattern="^(full|summary)$")
+    language: Optional[str] = Field("en", max_length=20)
+    voice_name: Optional[str] = Field(None, max_length=100)
+
+
+class AudiobookResponse(BaseModel):
+    id: int
+    document_id: int
+    title: str
+    version_type: str
+    language: str
+    voice_name: Optional[str] = None
+    tts_provider: Optional[str] = None
+    total_duration_seconds: float
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    assets: List[AudioAssetResponse] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==========================================
+# LISTENING PROGRESS SCHEMAS
+# ==========================================
+class ListeningProgressUpdate(BaseModel):
+    last_chapter_id: Optional[int] = None
+    current_position_seconds: float = Field(..., ge=0.0)
+    is_completed: bool = False
+    expected_version: Optional[int] = Field(None, ge=1)
+    client_updated_at: Optional[datetime] = None
+
+
+class ListeningProgressResponse(BaseModel):
+    id: int
+    user_id: int
+    audiobook_id: int
+    last_chapter_id: Optional[int] = None
+    current_position_seconds: float
+    is_completed: bool
+    version: int = 1
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==========================================
+# DOWNLOADED BOOKS SCHEMAS
+# ==========================================
+class DownloadedBookCreate(BaseModel):
+    audiobook_id: int
+    download_status: str = Field("completed", pattern="^(pending|downloading|completed|failed|removed)$")
+    local_storage_key: Optional[str] = Field(None, max_length=255)
+    file_size_bytes: Optional[int] = Field(None, ge=0)
+
+
+class DownloadedBookResponse(BaseModel):
+    id: int
+    user_id: int
+    audiobook_id: int
+    download_status: str
+    local_storage_key: Optional[str] = None
+    file_size_bytes: Optional[int] = None
+    downloaded_at: Optional[datetime] = None
+    deleted_at: Optional[datetime] = None
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==========================================
+# SYNCHRONIZATION SCHEMAS
+# ==========================================
+class SyncItemIn(BaseModel):
+    entity_type: str = Field(..., pattern="^(listening_progress|downloaded_books|user_settings)$")
+    entity_id: int
+    operation: str = Field(..., pattern="^(upsert|delete)$")
+    payload_json: Optional[str] = None
+    idempotency_key: str = Field(..., min_length=8, max_length=128)
+    device_id: Optional[str] = Field(None, max_length=100)
+    expected_version: Optional[int] = Field(None, ge=1)
+    client_updated_at: datetime
+
+
+class SyncPushRequest(BaseModel):
+    items: List[SyncItemIn] = []
+
+
+class SyncPushItemResult(BaseModel):
+    idempotency_key: str
+    status: str
+    conflict_resolved_by: Optional[str] = None
+    authoritative_version: Optional[int] = None
+    error_message: Optional[str] = None
+
+
+class SyncPushResponse(BaseModel):
+    processed: int
+    skipped_duplicates: int
+    conflicts: int = 0
+    failed: int
+    results: List[SyncPushItemResult]
+
+
+class SyncQueueResponse(BaseModel):
+    id: int
+    user_id: int
+    device_id: Optional[str] = None
+    entity_type: str
+    entity_id: int
+    operation: str
+    idempotency_key: str
+    status: str
+    retry_count: int
+    conflict_resolved_by: Optional[str] = None
+    error_message: Optional[str] = None
+    client_updated_at: datetime
+    server_received_at: datetime
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SyncPullResponse(BaseModel):
+    server_time: datetime
+    listening_progress: List[ListeningProgressResponse] = []
+    downloaded_books: List[DownloadedBookResponse] = []
+    user_settings: Optional[UserSettingsResponse] = None
+

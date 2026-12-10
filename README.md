@@ -4,9 +4,8 @@
 
 ---
 
-## Sprint 1 Implementation Status: COMPLETE
+## Core Platform Capabilities
 
-All Sprint 1 deliverables have been implemented and verified:
 1. **Frontend Document Upload Interface:** Drag-and-drop & file browser with file validation, size limits (50 MB), upload progress indicator, and document list.
 2. **Backend Document Upload API:** Secure multipart file handling with unique naming and MySQL metadata storage.
 3. **Multi-Format Extraction:** PyMuPDF for PDFs (with OCR fallback for scanned pages), `python-docx` for Word documents, and Python built-in handling for TXT.
@@ -55,38 +54,55 @@ The platform uses **Microsoft Azure Cognitive Services Speech SDK** as the prima
 
 ```
 page-to-voice/
-├── backend/                      # FastAPI REST API & Storage Layer
+├── backend/                      # FastAPI REST API, Alembic & MySQL Layer
+│   ├── alembic/                  # Alembic migration scripts & environment
+│   ├── routers/
+│   │   └── hybrid_routes.py      # Roles, settings, sharing, audiobooks, progress, downloads, sync
 │   ├── services/
+│   │   ├── db_service.py         # Hybrid DB transactions, permissions & sync logic
 │   │   ├── storage.py            # Local file upload & audio path management
 │   │   ├── document_parser.py    # PyMuPDF, python-docx & TXT extraction
 │   │   ├── text_processor.py     # Text cleaning & language detection (EN, TA, SI)
 │   │   ├── chapter_detector.py   # Multi-language chapter detection regex & chunking
 │   │   ├── gemini_service.py     # Google Gemini API integration
-│   │   └── tts_service.py        # Gemini TTS (WAV) & gTTS fallback
-│   ├── database.py               # SQLAlchemy engine & Aiven MySQL connection
+│   │   └── tts_service.py        # Azure AI Speech, Gemini TTS & gTTS fallback
+│   ├── tests/
+│   │   └── test_hybrid_db_and_api.py # Pytest suite for 12-table DB & APIs
+│   ├── database.py               # SQLAlchemy engine & MySQL connection
 │   ├── main.py                   # FastAPI endpoints & CORS
-│   ├── models.py                 # SQLAlchemy ORM schemas
+│   ├── models.py                 # 12-table SQLAlchemy ORM models
 │   ├── schemas.py                # Pydantic v2 validation models
-│   ├── security.py               # JWT authentication & rate limiter
-│   └── test_sprint1_workflow.py  # End-to-end automated verification script
+│   ├── security.py               # JWT authentication, RBAC & rate limiter
+│   └── seed.py                   # Role & default admin seeder
 │
-├── frontend/                     # React 19 Client SPA
+├── web_frontend/                 # React 19 Client SPA (with SQLite WASM/OPFS)
 │   ├── src/
 │   │   ├── api/
 │   │   │   ├── axiosClient.js    # Axios instance with JWT interceptors
-│   │   │   └── documentService.js# Document upload, AI & TTS service calls
+│   │   │   ├── documentService.js# Document upload, AI & TTS service calls
+│   │   │   └── syncService.js    # Settings, sharing, downloads & SQLite<->MySQL sync
+│   │   ├── db/
+│   │   │   └── sqliteClient.js   # Browser SQLite WASM + OPFS offline store (with fallback)
 │   │   ├── components/
 │   │   │   ├── audio/
 │   │   │   │   └── AudioPlayer.jsx # Audio player with scrub bar & text sync
 │   │   │   ├── screens/
-│   │   │   │   ├── DashboardScreen.jsx       # Overview, stats & document list
+│   │   │   │   ├── DashboardScreen.jsx       # Overview, stats, documents & shared docs
 │   │   │   │   ├── UploadScreen.jsx          # Drag-and-drop upload interface
-│   │   │   │   └── DocumentDetailScreen.jsx  # Chapter management, AI tools & player
+│   │   │   │   ├── DocumentDetailScreen.jsx  # Chapters, AI tools, sharing & offline save
+│   │   │   │   └── AccountScreen.jsx         # Profile, preferences & offline sync status
 │   │   │   └── layout/
 │   │   │       └── Navbar.jsx    # Top navigation header
-│   │   └── App.jsx               # Screen router & persistent audio state
-│   └── vite.config.js            # Reverse proxy (/api, /auth, /users, /health)
+│   │   └── App.jsx               # Screen router, auto-sync & persistent audio state
+│   └── vite.config.js            # Reverse proxy & COOP/COEP headers for OPFS SQLite
 ```
+
+---
+
+## Hybrid Database Architecture
+
+- **Central Online Database (MySQL — 12 Tables):** `roles`, `users`, `user_settings`, `documents`, `document_shares`, `chapters`, `processing_jobs`, `audiobooks`, `audio_assets`, `listening_progress`, `downloaded_books`, and `sync_queue`, managed via **Alembic** migrations.
+- **Offline Local Database (Browser SQLite WASM + OPFS):** Stores `downloaded_books`, `offline_listening_progress`, and pending `sync_queue` mutations in the browser using `@sqlite.org/sqlite-wasm` (with automatic `memory-localstorage` fallback if OPFS is unavailable), syncing idempotently with MySQL via `/api/sync/push` and `/api/sync/pull`.
 
 ---
 
@@ -95,15 +111,16 @@ page-to-voice/
 ### 1. Start the FastAPI Backend
 ```powershell
 cd backend
-py -3.10 -m uvicorn main:app --reload --port 8000
+py -m alembic upgrade head
+py -m uvicorn main:app --reload --port 8000
 ```
 - API starts at `http://127.0.0.1:8000`
 - Swagger Documentation: `http://127.0.0.1:8000/docs`
 
-### 2. Start the Frontend
+### 2. Start the Web Frontend
 In a separate terminal:
 ```powershell
-cd frontend
+cd web_frontend
 npm run dev
 ```
 - Client starts at `http://localhost:5173`

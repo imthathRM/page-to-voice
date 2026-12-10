@@ -188,3 +188,13 @@ def get_current_user(
             detail="Account is inactive or suspended",
         )
     return user
+
+
+def require_admin(current_user: models.User = Depends(get_current_user)) -> models.User:
+    """FastAPI dependency that restricts access to admin users."""
+    if current_user.role != models.UserRole.ADMIN.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required",
+        )
+    return current_user

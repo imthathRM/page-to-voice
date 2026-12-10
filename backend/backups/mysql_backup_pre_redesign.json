@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-12-10T12:31:25.723204",
+  "tables": {
+    "chapters": {
+      "ddl": "CREATE TABLE `chapters` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `document_id` int NOT NULL,\n  `chapter_number` int NOT NULL,\n  `title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `original_text` text COLLATE utf8mb4_unicode_ci,\n  `processed_text` text COLLATE utf8mb4_unicode_ci,\n  `audio_file_url` varchar(1024) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `duration_seconds` float DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT (now()),\n  PRIMARY KEY (`id`),\n  KEY `ix_chapters_id` (`id`),\n  KEY `ix_chapters_document_id` (`document_id`),\n  CONSTRAINT `chapters_ibfk_1` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "rows": []
+    },
+    "documents": {
+      "ddl": "CREATE TABLE `documents` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `user_id` int NOT NULL,\n  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `file_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `source_file_url` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `mode` enum('book','document') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `source_language` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `target_language` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n  `created_at` datetime NOT NULL DEFAULT (now()),\n  PRIMARY KEY (`id`),\n  KEY `ix_documents_user_id` (`user_id`),\n  KEY `ix_documents_id` (`id`),\n  CONSTRAINT `documents_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "rows": []
+    },
+    "listening_progress": {
+      "ddl": "CREATE TABLE `listening_progress` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `user_id` int NOT NULL,\n  `document_id` int NOT NULL,\n  `last_chapter_id` int DEFAULT NULL,\n  `current_position_seconds` float NOT NULL,\n  `is_completed` tinyint(1) NOT NULL,\n  `updated_at` datetime NOT NULL DEFAULT (now()),\n  PRIMARY KEY (`id`),\n  KEY `ix_listening_progress_user_id` (`user_id`),\n  KEY `ix_listening_progress_document_id` (`document_id`),\n  KEY `ix_listening_progress_last_chapter_id` (`last_chapter_id`),\n  KEY `ix_listening_progress_id` (`id`),\n  CONSTRAINT `listening_progress_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,\n  CONSTRAINT `listening_progress_ibfk_2` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE CASCADE,\n  CONSTRAINT `listening_progress_ibfk_3` FOREIGN KEY (`last_chapter_id`) REFERENCES `chapters` (`id`) ON DELETE SET NULL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "rows": []
+    },
+    "processing_jobs": {
+      "ddl": "CREATE TABLE `processing_jobs` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `document_id` int NOT NULL,\n  `job_type` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `status` enum('pending','processing','completed','failed') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `error_message` text COLLATE utf8mb4_unicode_ci,\n  `created_at` datetime NOT NULL DEFAULT (now()),\n  `updated_at` datetime NOT NULL DEFAULT (now()),\n  PRIMARY KEY (`id`),\n  KEY `ix_processing_jobs_document_id` (`document_id`),\n  KEY `ix_processing_jobs_id` (`id`),\n  KEY `ix_processing_jobs_status` (`status`),\n  CONSTRAINT `processing_jobs_ibfk_1` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "rows": []
+    },
+    "users": {
+      "ddl": "CREATE TABLE `users` (\n  `id` int NOT NULL AUTO_INCREMENT,\n  `username` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `role` enum('user','admin') COLLATE utf8mb4_unicode_ci NOT NULL,\n  `is_active` tinyint(1) NOT NULL,\n  `created_at` datetime NOT NULL DEFAULT (now()),\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `ix_users_email` (`email`),\n  KEY `ix_users_id` (`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "rows": [
+        {
+          "id": 1,
+          "username": "admin",
+          "email": "admin@pagetovoice.com",
+          "password_hash": "$2b$12$dYPbY6lb2zxXv1UsG1wYIuDD.u4yg5a7Xy6ypdDMuLU1Jaef/.1.K",
+          "role": "admin",
+          "is_active": 1,
+          "created_at": "2026-11-05 00:55:26"
+        },
+        {
+          "id": 2,
+          "username": "bookreader",
+          "email": "reader@pagetovoice.com",
+          "password_hash": "$2b$12$SJeIybR4k58.qhFOeYviYeRAM91zLjQHaKbTeU/2ox0aP4O/xXqlO",
+          "role": "user",
+          "is_active": 1,
+          "created_at": "2026-11-05 00:56:02"
+        },
+        {
+          "id": 3,
+          "username": "stronguser",
+          "email": "strong@pagetovoice.com",
+          "password_hash": "$2b$12$h6g19SqMBx9OHT.F2AS/Fe8Ytauw9S/5bq2ezpzqrcCDJEEFtRV8S",
+          "role": "user",
+          "is_active": 1,
+          "created_at": "2026-11-05 09:28:05"
+        },
+        {
+          "id": 4,
+          "username": "test_user",
+          "email": "test_user@example.com",
+          "password_hash": "$2b$12$GkIkgYaCBrHBNWDssRT0FOOA.kzdr2qs8FgxtPaVxfABzld4Tb1eO",
+          "role": "user",
+          "is_active": 1,
+          "created_at": "2026-11-05 09:57:00"
+        },
+        {
+          "id": 5,
+          "username": "zahraf",
+          "email": "eng.zahraf.official@gmail.com",
+          "password_hash": "$2b$12$qDUBJPhAqNgHEL5hzLm5Z.CVMVdZ2eaK9wJKtcSi.tBP.xFN.1h0C",
+          "role": "user",
+          "is_active": 1,
+          "created_at": "2026-11-05 10:00:13"
+        },
+        {
+          "id": 6,
+          "username": "sahraf",
+          "email": "sahraf@gmail.com",
+          "password_hash": "$2b$12$vdP/2JCvQXLgBsr6C4hVIOrIvOEmB0F81kUpg6KfQ3x5HDjj/5aQy",
+          "role": "user",
+          "is_active": 1,
+          "created_at": "2026-12-10 17:35:37"
+        }
+      ]
+    }
+  }
+}

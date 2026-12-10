@@ -30,7 +30,8 @@ from services.storage import (
 from services.document_parser import extract_document_text
 from services.text_processor import detect_language, clean_text
 from services.chapter_detector import detect_chapters
-from services import gemini_service, tts_service
+from services import gemini_service, tts_service, db_service
+from routers import hybrid_routes
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -39,11 +40,12 @@ logger = logging.getLogger("pagetovoice")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan event handler to ensure DB tables are created on startup."""
+    """Lifespan event handler (schema is managed by Alembic migrations)."""
     try:
-        Base.metadata.create_all(bind=engine)
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
     except Exception as e:
-        logger.warning(f"Database initialization warning on startup: {e}")
+        logger.warning(f"Database connectivity check warning on startup: {e}")
     yield
 
 
@@ -53,6 +55,7 @@ app = FastAPI(
     version="1.2.0",
     lifespan=lifespan,
 )
+app.include_router(hybrid_routes.router)
 
 # OWASP Security Headers Middleware
 @app.middleware("http")
@@ -135,15 +138,18 @@ def register(user_in: schemas.UserCreate, db: Session = Depends(get_db)):
             detail="Username is already taken",
         )
 
+    default_role = db_service.get_or_create_role(db, models.UserRole.USER.value)
     hashed_password = get_password_hash(user_in.password)
     db_user = models.User(
         username=user_in.username,
         email=user_in.email,
         password_hash=hashed_password,
-        role=models.UserRole.USER,
+        role_id=default_role.id,
         is_active=True,
     )
     db.add(db_user)
+    db.flush()
+    db.add(models.UserSettings(user_id=db_user.id))
     db.commit()
     db.refresh(db_user)
     logger.info(f"New user registered: id={db_user.id}, email={db_user.email}")
@@ -224,7 +230,7 @@ def login(
     login_rate_limiter.record_success(ip_key)
     login_rate_limiter.record_success(user_key)
 
-    role_val = user.role.value if hasattr(user.role, "value") else str(user.role)
+    role_val = user.role
     access_token, expires_in = create_access_token(
         data={"sub": user.email, "username": user.username, "role": role_val}
     )
@@ -372,8 +378,7 @@ def get_document(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-    if doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    db_service.check_document_access(db, doc, current_user, "view")
 
     status_val = get_document_status(doc)
     latest_error = None
@@ -381,20 +386,22 @@ def get_document(
         latest_job = sorted(doc.processing_jobs, key=lambda j: j.created_at, reverse=True)[0]
         latest_error = latest_job.error_message
 
-    chapters_resp = [
-        schemas.ChapterResponse(
-            id=c.id,
-            document_id=c.document_id,
-            chapter_number=c.chapter_number,
-            title=c.title,
-            original_text=c.original_text,
-            processed_text=c.processed_text,
-            audio_file_url=c.audio_file_url,
-            duration_seconds=c.duration_seconds,
-            created_at=c.created_at,
+    chapters_resp = []
+    for c in sorted(doc.chapters, key=lambda x: x.chapter_number):
+        audio_url, dur = db_service.get_chapter_primary_audio(c)
+        chapters_resp.append(
+            schemas.ChapterResponse(
+                id=c.id,
+                document_id=c.document_id,
+                chapter_number=c.chapter_number,
+                title=c.title,
+                original_text=c.original_text,
+                processed_text=c.processed_text,
+                audio_file_url=audio_url,
+                duration_seconds=dur,
+                created_at=c.created_at,
+            )
         )
-        for c in sorted(doc.chapters, key=lambda x: x.chapter_number)
-    ]
 
     return schemas.DocumentDetailResponse(
         id=doc.id,
@@ -435,14 +442,16 @@ def process_document(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-    if doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    db_service.check_document_access(db, doc, current_user, "edit")
 
     # Update or create processing job
     job = models.ProcessingJob(
         document_id=doc.id,
         job_type="extraction_and_chapters",
+        stage="document_extraction",
         status=models.JobStatus.PROCESSING,
+        progress_percentage=10,
+        started_at=db_service.utc_now(),
     )
     db.add(job)
     db.commit()
@@ -454,10 +463,16 @@ def process_document(
             raise ValueError("No text could be extracted from this document.")
 
         # 2. Language detection
+        job.stage = "language_detection"
+        job.progress_percentage = 45
+        db.commit()
         detected_lang, scores = detect_language(parsed.full_text)
         doc.source_language = detected_lang
 
         # 3. Chapter detection
+        job.stage = "chapter_detection"
+        job.progress_percentage = 75
+        db.commit()
         chapters_data = detect_chapters(
             parsed.full_text,
             headings=parsed.headings,
@@ -474,11 +489,12 @@ def process_document(
                 title=chap["title"],
                 original_text=chap["original_text"],
                 processed_text=chap["processed_text"],
-                duration_seconds=0.0,
             )
             db.add(db_chap)
 
         job.status = models.JobStatus.COMPLETED
+        job.progress_percentage = 100
+        job.completed_at = db_service.utc_now()
         job.error_message = None
         db.commit()
 
@@ -521,8 +537,7 @@ def list_chapters(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-    if doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    db_service.check_document_access(db, doc, current_user, "view")
 
     chapters = (
         db.query(models.Chapter)
@@ -531,7 +546,23 @@ def list_chapters(
         .all()
     )
 
-    return chapters
+    result = []
+    for c in chapters:
+        audio_url, dur = db_service.get_chapter_primary_audio(c)
+        result.append(
+            schemas.ChapterResponse(
+                id=c.id,
+                document_id=c.document_id,
+                chapter_number=c.chapter_number,
+                title=c.title,
+                original_text=c.original_text,
+                processed_text=c.processed_text,
+                audio_file_url=audio_url,
+                duration_seconds=dur,
+                created_at=c.created_at,
+            )
+        )
+    return result
 
 
 # ==========================================
@@ -664,13 +695,26 @@ def process_audiobook_background_task(
             return
 
         target_lang = language or doc.source_language or "en"
+        audiobook = db_service.get_or_create_default_audiobook(
+            db,
+            doc,
+            language=target_lang,
+            voice_name=voice_name,
+            provider=tts_service.TTS_PROVIDER,
+        )
+        audiobook.status = models.JobStatus.PROCESSING
+        job_rec = db.query(models.ProcessingJob).filter(models.ProcessingJob.id == job_id).first()
+        if job_rec and job_rec.audiobook_id is None:
+            job_rec.audiobook_id = audiobook.id
+        db.commit()
 
         # Initialize progress tracking state
         with generation_jobs_lock:
             if document_id not in active_chapter_status:
                 active_chapter_status[document_id] = {}
             for chap in chapters:
-                if chap.audio_file_url and not force_regenerate:
+                chap_url, _ = db_service.get_chapter_primary_audio(chap)
+                if chap_url and not force_regenerate:
                     active_chapter_status[document_id][chap.id] = {
                         "status": "completed",
                         "error": None,
@@ -685,7 +729,8 @@ def process_audiobook_background_task(
         # 1. PRIORITY GENERATION: CHAPTER 1 FIRST
         # -------------------------------------------------------------
         first_chap = chapters[0]
-        if force_regenerate or not first_chap.audio_file_url:
+        first_chap_url, _ = db_service.get_chapter_primary_audio(first_chap)
+        if force_regenerate or not first_chap_url:
             with generation_jobs_lock:
                 active_chapter_status[document_id][first_chap.id]["status"] = "processing"
 
@@ -698,10 +743,14 @@ def process_audiobook_background_task(
                         voice_name=voice_name,
                         force_regenerate=force_regenerate,
                     )
-                    first_chap.audio_file_url = tts_res["audio_url"]
-                    first_chap.duration_seconds = tts_res["duration_seconds"]
-                    db.commit()
-                    db.refresh(first_chap)
+                    db_service.upsert_audio_asset(
+                        db=db,
+                        audiobook_id=audiobook.id,
+                        chapter_id=first_chap.id,
+                        file_url=tts_res["audio_url"],
+                        file_format=tts_res.get("format", "mp3"),
+                        duration_seconds=tts_res.get("duration_seconds", 0.0),
+                    )
 
                     with generation_jobs_lock:
                         active_chapter_status[document_id][first_chap.id]["status"] = "completed"
@@ -719,7 +768,7 @@ def process_audiobook_background_task(
         # -------------------------------------------------------------
         boosts = chapter_priority_boosts.get(document_id, [])
         remaining_chapters = sorted(
-            [c for c in chapters[1:] if force_regenerate or not c.audio_file_url],
+            [c for c in chapters[1:] if force_regenerate or not db_service.get_chapter_primary_audio(c)[0]],
             key=lambda ch: (0 if ch.id in boosts else 1, ch.chapter_number),
         )
 
@@ -736,11 +785,14 @@ def process_audiobook_background_task(
                     force_regenerate=force_regenerate,
                 )
 
-                chap_rec = thread_db.query(models.Chapter).filter(models.Chapter.id == chap_id).first()
-                if chap_rec:
-                    chap_rec.audio_file_url = tts_res["audio_url"]
-                    chap_rec.duration_seconds = tts_res["duration_seconds"]
-                    thread_db.commit()
+                db_service.upsert_audio_asset(
+                    db=thread_db,
+                    audiobook_id=audiobook.id,
+                    chapter_id=chap_id,
+                    file_url=tts_res["audio_url"],
+                    file_format=tts_res.get("format", "mp3"),
+                    duration_seconds=tts_res.get("duration_seconds", 0.0),
+                )
 
                 with generation_jobs_lock:
                     active_chapter_status[document_id][chap_id]["status"] = "completed"
@@ -766,11 +818,16 @@ def process_audiobook_background_task(
                 ]
                 concurrent.futures.wait(futures)
 
-        # Mark ProcessingJob as completed
+        # Mark Audiobook & ProcessingJob as completed
+        ab_ref = db.query(models.Audiobook).filter(models.Audiobook.id == audiobook.id).first()
+        if ab_ref:
+            ab_ref.status = models.JobStatus.COMPLETED
         job = db.query(models.ProcessingJob).filter(models.ProcessingJob.id == job_id).first()
         if job:
             job.status = models.JobStatus.COMPLETED
-            db.commit()
+            job.progress_percentage = 100
+            job.completed_at = db_service.utc_now()
+        db.commit()
 
 
     except Exception as overall_err:
@@ -822,8 +879,7 @@ def generate_full_audiobook_endpoint(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-    if doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    db_service.check_document_access(db, doc, current_user, "edit")
 
     chapters = (
         db.query(models.Chapter)
@@ -841,7 +897,10 @@ def generate_full_audiobook_endpoint(
     job = models.ProcessingJob(
         document_id=doc.id,
         job_type="audiobook_generation",
+        stage="audiobook_generation",
         status=models.JobStatus.PROCESSING,
+        progress_percentage=0,
+        started_at=db_service.utc_now(),
     )
     db.add(job)
     db.commit()
@@ -881,8 +940,7 @@ def get_audiobook_progress_endpoint(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-    if doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    db_service.check_document_access(db, doc, current_user, "listen")
 
     chapters = (
         db.query(models.Chapter)
@@ -906,7 +964,8 @@ def get_audiobook_progress_endpoint(
             c_status = doc_tracker[c.id]["status"]
             c_error = doc_tracker[c.id].get("error")
 
-        if c.audio_file_url:
+        chap_audio_url, chap_duration = db_service.get_chapter_primary_audio(c)
+        if chap_audio_url:
             c_status = "completed"
             completed_count += 1
         elif c_status == "processing":
@@ -920,8 +979,8 @@ def get_audiobook_progress_endpoint(
                 chapter_number=c.chapter_number,
                 title=c.title or f"Chapter {c.chapter_number}",
                 status=c_status,
-                audio_url=c.audio_file_url,
-                duration_seconds=c.duration_seconds or 0.0,
+                audio_url=chap_audio_url,
+                duration_seconds=chap_duration,
                 error=c_error,
             )
         )
@@ -958,8 +1017,8 @@ def retry_chapter_audio_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
 
     doc = db.query(models.Document).filter(models.Document.id == chap.document_id).first()
-    if doc and doc.user_id != current_user.id and current_user.role != models.UserRole.ADMIN:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    if doc:
+        db_service.check_document_access(db, doc, current_user, "edit")
 
     text_to_narrate = chap.processed_text or chap.original_text
     if not text_to_narrate or not text_to_narrate.strip():
@@ -979,10 +1038,17 @@ def retry_chapter_audio_endpoint(
             language=target_lang,
             force_regenerate=True,
         )
-        chap.audio_file_url = tts_res["audio_url"]
-        chap.duration_seconds = tts_res["duration_seconds"]
-        db.commit()
-        db.refresh(chap)
+        ab = db_service.get_or_create_default_audiobook(
+            db, doc, language=target_lang, provider=tts_res["provider"]
+        )
+        asset = db_service.upsert_audio_asset(
+            db=db,
+            audiobook_id=ab.id,
+            chapter_id=chap.id,
+            file_url=tts_res["audio_url"],
+            file_format=tts_res["format"],
+            duration_seconds=tts_res["duration_seconds"],
+        )
 
         if doc:
             with generation_jobs_lock:
@@ -991,8 +1057,8 @@ def retry_chapter_audio_endpoint(
 
         return schemas.TTSGenerateResponse(
             chapter_id=chap.id,
-            audio_url=chap.audio_file_url,
-            duration_seconds=chap.duration_seconds,
+            audio_url=asset.file_url,
+            duration_seconds=asset.duration_seconds,
             format=tts_res["format"],
             language=tts_res["language"],
             provider=tts_res["provider"],
@@ -1034,16 +1100,27 @@ def generate_audio_endpoint(
             voice_name=req.voice_name,
         )
 
-        # Update Chapter record with audio URL and duration
-        chap.audio_file_url = tts_res["audio_url"]
-        chap.duration_seconds = tts_res["duration_seconds"]
-        db.commit()
-        db.refresh(chap)
+        doc = db.query(models.Document).filter(models.Document.id == chap.document_id).first()
+        ab = db_service.get_or_create_default_audiobook(
+            db,
+            doc,
+            language=req.language or (doc.source_language if doc else "en"),
+            voice_name=req.voice_name,
+            provider=tts_res["provider"],
+        )
+        asset = db_service.upsert_audio_asset(
+            db=db,
+            audiobook_id=ab.id,
+            chapter_id=chap.id,
+            file_url=tts_res["audio_url"],
+            file_format=tts_res["format"],
+            duration_seconds=tts_res["duration_seconds"],
+        )
 
         return schemas.TTSGenerateResponse(
             chapter_id=chap.id,
-            audio_url=chap.audio_file_url,
-            duration_seconds=chap.duration_seconds,
+            audio_url=asset.file_url,
+            duration_seconds=asset.duration_seconds,
             format=tts_res["format"],
             language=tts_res["language"],
             provider=tts_res["provider"],
@@ -1057,16 +1134,81 @@ def generate_audio_endpoint(
 
 
 
+def _serve_audio_with_range(filepath: Path, request: Request, filename: str):
+    """Serve an audio file with explicit HTTP Range (206 Partial Content) support for seeking."""
+    file_size = filepath.stat().st_size
+    ext = filepath.suffix.lower()
+    media_type = "audio/wav" if ext == ".wav" else "audio/mpeg"
+    range_header = request.headers.get("range")
+
+    if not range_header or not range_header.startswith("bytes="):
+        return FileResponse(
+            filepath,
+            media_type=media_type,
+            filename=filename,
+            headers={"Accept-Ranges": "bytes"},
+        )
+
+    byte_range = range_header.replace("bytes=", "").split(",")[0].strip()
+    start_str, _, end_str = byte_range.partition("-")
+    start = int(start_str) if start_str else 0
+    end = int(end_str) if end_str else file_size - 1
+    end = min(end, file_size - 1)
+    if start < 0 or start > end or start >= file_size:
+        raise HTTPException(
+            status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+            headers={"Content-Range": f"bytes */{file_size}"},
+        )
+
+    chunk_length = end - start + 1
+
+    def iter_file():
+        with open(filepath, "rb") as f:
+            f.seek(start)
+            remaining = chunk_length
+            while remaining > 0:
+                data = f.read(min(65536, remaining))
+                if not data:
+                    break
+                remaining -= len(data)
+                yield data
+
+    return StreamingResponse(
+        iter_file(),
+        status_code=status.HTTP_206_PARTIAL_CONTENT,
+        media_type=media_type,
+        headers={
+            "Content-Range": f"bytes {start}-{end}/{file_size}",
+            "Accept-Ranges": "bytes",
+            "Content-Length": str(chunk_length),
+            "Content-Disposition": f"inline; filename={filename}",
+        },
+    )
+
+
 @app.get("/api/audio/{filename}", tags=["Audio & TTS"])
-def stream_audio(filename: str):
-    """Serve or stream generated audio file."""
+def stream_audio(filename: str, request: Request):
+    """Serve or stream generated audio file with HTTP Range seeking support."""
     filepath = get_audio_filepath(filename)
     if not filepath.exists() or not filepath.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
 
-    ext = filepath.suffix.lower()
-    media_type = "audio/wav" if ext == ".wav" else "audio/mpeg"
-    return FileResponse(filepath, media_type=media_type, filename=filename)
+    return _serve_audio_with_range(filepath, request, filename)
+
+
+@app.get("/api/audio-assets/{asset_id}/stream", tags=["Audio & TTS"])
+def stream_audio_asset(asset_id: int, request: Request, db: Session = Depends(get_db)):
+    """Stream a specific AudioAsset by ID with HTTP Range seeking support."""
+    asset = db.query(models.AudioAsset).filter(models.AudioAsset.id == asset_id).first()
+    if not asset:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio asset not found")
+
+    filename = Path(asset.file_url).name
+    filepath = get_audio_filepath(filename)
+    if not filepath.exists() or not filepath.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Audio file not found")
+
+    return _serve_audio_with_range(filepath, request, filename)
 
 
 @app.post(
@@ -1112,8 +1254,9 @@ def stream_chapter_audio_endpoint(
     lang = doc.source_language if doc else "en"
 
     # If file is already generated and present on disk, stream directly
-    if chap.audio_file_url:
-        filename = Path(chap.audio_file_url).name
+    chap_audio_url, _ = db_service.get_chapter_primary_audio(chap)
+    if chap_audio_url:
+        filename = Path(chap_audio_url).name
         filepath = get_audio_filepath(filename)
         if filepath.exists() and filepath.is_file():
             media_type = "audio/wav" if filepath.suffix.lower() == ".wav" else "audio/mpeg"
@@ -1131,16 +1274,28 @@ def stream_chapter_audio_endpoint(
                 yield chunk
         finally:
             if accumulated_bytes:
-                # Save complete file to cache and update chapter record asynchronously
+                # Save complete file to cache and update audio_assets asynchronously
                 def save_cached_audio():
                     thread_db = SessionLocal()
                     try:
                         tts_res = tts_service.generate_speech(text_to_narrate, language=lang)
                         rec = thread_db.query(models.Chapter).filter(models.Chapter.id == chapter_id).first()
                         if rec:
-                            rec.audio_file_url = tts_res["audio_url"]
-                            rec.duration_seconds = tts_res["duration_seconds"]
-                            thread_db.commit()
+                            rec_doc = thread_db.query(models.Document).filter(models.Document.id == rec.document_id).first()
+                            ab = db_service.get_or_create_default_audiobook(
+                                thread_db,
+                                rec_doc,
+                                language=lang,
+                                provider=tts_res["provider"],
+                            )
+                            db_service.upsert_audio_asset(
+                                db=thread_db,
+                                audiobook_id=ab.id,
+                                chapter_id=rec.id,
+                                file_url=tts_res["audio_url"],
+                                file_format=tts_res["format"],
+                                duration_seconds=tts_res["duration_seconds"],
+                            )
                     except Exception as e:
                         logger.warning(f"Error persisting streamed audio for chapter {chapter_id}: {e}")
                     finally:

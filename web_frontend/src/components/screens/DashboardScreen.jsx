@@ -3,10 +3,12 @@ import Button from '../common/Button/Button';
 import LoadingSpinner from '../common/LoadingSpinner/LoadingSpinner';
 import Alert from '../common/Alert/Alert';
 import documentService from '../../api/documentService';
+import syncService from '../../api/syncService';
 import './Screens.css';
 
 export function DashboardScreen({ user, onNavigate }) {
   const [documents, setDocuments] = useState([]);
+  const [sharedDocs, setSharedDocs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -14,8 +16,12 @@ export function DashboardScreen({ user, onNavigate }) {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const data = await documentService.getDocuments();
+      const [data, shared] = await Promise.all([
+        documentService.getDocuments(),
+        syncService.getSharedWithMe().catch(() => []),
+      ]);
       setDocuments(data);
+      setSharedDocs(shared);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load documents.');
     } finally {
@@ -25,10 +31,15 @@ export function DashboardScreen({ user, onNavigate }) {
 
   useEffect(() => {
     let isMounted = true;
-    documentService
-      .getDocuments()
-      .then((data) => {
-        if (isMounted) setDocuments(data);
+    Promise.all([
+      documentService.getDocuments(),
+      syncService.getSharedWithMe().catch(() => []),
+    ])
+      .then(([data, shared]) => {
+        if (isMounted) {
+          setDocuments(data);
+          setSharedDocs(shared);
+        }
       })
       .catch((err) => {
         if (isMounted) setErrorMsg(err.message || 'Failed to load documents.');
@@ -182,6 +193,48 @@ export function DashboardScreen({ user, onNavigate }) {
             </div>
           )}
         </div>
+
+        {sharedDocs.length > 0 && (
+          <div style={{ marginTop: '32px' }}>
+            <div className="section-header">
+              <h2 className="section-title">Shared With Me</h2>
+            </div>
+            <div className="docs-grid">
+              {sharedDocs.map((doc) => (
+                <div key={`shared-${doc.id}`} className="doc-card">
+                  <div>
+                    <div className="doc-card-header">
+                      <div className="doc-badge-group">
+                        <span className="file-type-pill">{doc.file_type}</span>
+                        <span className={`status-badge ${doc.status}`}>{doc.permission}</span>
+                      </div>
+                      <span style={{ fontSize: '12px', color: '#64748b' }}>
+                        From: {doc.shared_by_username || 'User'}
+                      </span>
+                    </div>
+                    <div className="doc-card-body" style={{ marginTop: '12px' }}>
+                      <h3 title={doc.title}>{doc.title}</h3>
+                      <div className="doc-meta-info">
+                        <span>Chapters: {doc.chapter_count || 0}</span>
+                        <span>{new Date(doc.created_at).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="doc-card-actions">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                      onClick={() => onNavigate('document-detail', { documentId: doc.id })}
+                    >
+                      Open Shared Document
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

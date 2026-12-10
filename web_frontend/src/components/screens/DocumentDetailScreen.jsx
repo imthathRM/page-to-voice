@@ -4,6 +4,7 @@ import LoadingSpinner from '../common/LoadingSpinner/LoadingSpinner';
 import Alert from '../common/Alert/Alert';
 import Modal from '../common/Modal/Modal';
 import documentService from '../../api/documentService';
+import syncService from '../../api/syncService';
 import './Screens.css';
 
 export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
@@ -27,6 +28,12 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
   const [availableVoices, setAvailableVoices] = useState([]);
   const [selectedVoice, setSelectedVoice] = useState('');
   const [voiceProvider, setVoiceProvider] = useState('azure');
+  const [audiobooks, setAudiobooks] = useState([]);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareEmail, setShareEmail] = useState('');
+  const [sharePermission, setSharePermission] = useState('listen');
+  const [shares, setShares] = useState([]);
+  const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const pollTimerRef = useRef(null);
   const autoPlayPendingRef = useRef(false);
 
@@ -58,6 +65,12 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
         .finally(() => {
           if (isMounted) setIsLoading(false);
         });
+      syncService
+        .getDocumentAudiobooks(documentId)
+        .then((abs) => {
+          if (isMounted) setAudiobooks(abs || []);
+        })
+        .catch(() => {});
     }
     return () => {
       isMounted = false;
@@ -327,6 +340,67 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
     }
   };
 
+  const handleOpenShare = async () => {
+    setShareModalOpen(true);
+    try {
+      const list = await syncService.getDocumentShares(documentId);
+      setShares(list);
+    } catch {
+      setShares([]);
+    }
+  };
+
+  const handleShareSubmit = async (e) => {
+    e.preventDefault();
+    if (!shareEmail.trim()) return;
+    setActionLoading(true);
+    setErrorMsg(null);
+    try {
+      await syncService.shareDocument(documentId, {
+        recipientEmail: shareEmail.trim(),
+        permission: sharePermission,
+      });
+      setShareEmail('');
+      const list = await syncService.getDocumentShares(documentId);
+      setShares(list);
+      setSuccessMsg('Document shared successfully.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to share document.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRevokeShare = async (shareId) => {
+    try {
+      await syncService.revokeDocumentShare(documentId, shareId);
+      setShares((prev) => prev.filter((s) => s.id !== shareId));
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to revoke share.');
+    }
+  };
+
+  const handleSaveOffline = async () => {
+    const primaryAb = audiobooks[0];
+    if (!primaryAb) {
+      setErrorMsg('Generate audiobook audio first before saving offline.');
+      return;
+    }
+    try {
+      await syncService.saveOfflineBook({
+        audiobookId: primaryAb.id,
+        documentId: doc.id,
+        title: primaryAb.title || doc.title,
+        language: primaryAb.language || doc.source_language || 'en',
+        fileSizeBytes: 0,
+      });
+      setIsOfflineSaved(true);
+      setSuccessMsg('Audiobook metadata saved to local SQLite offline storage.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to save offline.');
+    }
+  };
+
   const handleRetryChapter = async (chapter) => {
     setActionLoading(true);
     setActiveActionChapter(chapter.id);
@@ -489,6 +563,14 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
             >
               {totalCount > 0 ? 'Re-Detect Chapters' : 'Detect Chapters'}
             </Button>
+            <Button variant="outline" onClick={handleOpenShare}>
+              Share
+            </Button>
+            {audiobooks.length > 0 && (
+              <Button variant="outline" onClick={handleSaveOffline}>
+                {isOfflineSaved ? 'Saved Offline' : 'Save Offline'}
+              </Button>
+            )}
 
             {totalCount > 0 && (
               <Button
@@ -832,6 +914,49 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
             Translation is powered by Google Gemini AI with high preservation of linguistic nuance and natural audiobook phrasing.
           </p>
         </div>
+      </Modal>
+
+      {/* Share Document Modal */}
+      <Modal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        title="Share Document"
+      >
+        <form onSubmit={handleShareSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <input
+            type="email"
+            required
+            placeholder="Recipient email address"
+            value={shareEmail}
+            onChange={(e) => setShareEmail(e.target.value)}
+            style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+          />
+          <select
+            value={sharePermission}
+            onChange={(e) => setSharePermission(e.target.value)}
+            style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+          >
+            <option value="listen">Listen (View & Play Audio)</option>
+            <option value="view">View Only</option>
+            <option value="edit">Edit (Process & Generate)</option>
+          </select>
+          <Button type="submit" variant="primary" loading={actionLoading}>
+            Share Access
+          </Button>
+        </form>
+        {shares.length > 0 && (
+          <div style={{ marginTop: '16px', borderTop: '1px solid #e2e8f0', paddingTop: '12px' }}>
+            <strong style={{ fontSize: '13px' }}>Current Shares</strong>
+            {shares.map((s) => (
+              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', fontSize: '13px' }}>
+                <span>{s.shared_with_email || `User #${s.shared_with_user_id}`} ({s.permission})</span>
+                <Button variant="danger" size="sm" onClick={() => handleRevokeShare(s.id)}>
+                  Revoke
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </Modal>
     </div>
   );

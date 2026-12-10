@@ -10,10 +10,11 @@ A responsive React single-page application for the **Page to Voice** platform, b
   - Dual-identifier Login (supports either username or email address).
   - User Registration with real-time password complexity validation.
   - Interactive Account Profile with session management and secure Sign Out modal.
-- **Backend Integration:**
-  - Centralized API client (`apiClient.js`) with native `fetch`, bearer token injection, and structured FastAPI error parsing.
+- **Backend & Hybrid Offline Integration:**
+  - Centralized API clients (`apiClient.js` and `axiosClient.js`) with bearer token injection and structured FastAPI error parsing.
   - Persistent authentication via `localStorage` with automatic session restoration on page reload.
-  - Development proxy in `vite.config.js` forwarding requests to the FastAPI backend (`http://localhost:8000`).
+  - Browser-side **SQLite WASM + OPFS** offline storage (`src/db/sqliteClient.js`) with automatic `memory-localstorage` fallback and idempotent MySQL synchronization (`src/api/syncService.js`).
+  - Development proxy and COOP/COEP headers in `vite.config.js` forwarding `/api`, `/auth`, `/users`, and `/health` to the FastAPI backend (`http://localhost:8000`).
 - **Accessible & Modular Component Library:**
   - Reusable inputs (`TextInput`, `PasswordInput` with visibility toggle), buttons, alerts, modals, and spinners.
   - Zero external CSS frameworks—clean, modern CSS design tokens and variables.
@@ -26,13 +27,20 @@ A responsive React single-page application for the **Page to Voice** platform, b
 ## Project Structure
 
 ```
-frontend/
+web_frontend/
 ├── src/
 │   ├── api/
 │   │   ├── apiClient.js          # Centralized HTTP client, token storage & error handler
+│   │   ├── axiosClient.js        # Axios instance with JWT interceptors
 │   │   ├── authContracts.js      # Endpoint constants, adapters & data normalization
-│   │   └── authService.js        # High-level auth actions (login, register, profile, health)
+│   │   ├── authService.js        # High-level auth actions (login, register, profile, health)
+│   │   ├── documentService.js    # Document upload, chapter processing, AI & TTS calls
+│   │   └── syncService.js        # Settings, sharing, downloads & SQLite<->MySQL sync
+│   ├── db/
+│   │   └── sqliteClient.js       # Browser SQLite WASM + OPFS offline database
 │   ├── components/
+│   │   ├── audio/
+│   │   │   └── AudioPlayer.jsx   # In-browser audiobook player with playlist & text sync
 │   │   ├── common/               # UI design system components
 │   │   │   ├── Alert/            # Feedback banner (success, error, warning, info)
 │   │   │   ├── Button/           # Action buttons with variants and loading state
@@ -42,21 +50,24 @@ frontend/
 │   │   ├── layout/
 │   │   │   └── Navbar.jsx        # Top navigation header & user session pill
 │   │   └── screens/
-│   │       ├── LoginScreen.jsx   # Sign-in form (username/email + password)
-│   │       ├── RegisterScreen.jsx# Account creation with validation rules
-│   │       ├── AccountScreen.jsx # Authenticated user profile & system status
-│   │       └── Screens.css       # Screen-level responsive layouts
+│   │       ├── LoginScreen.jsx           # Sign-in form (username/email + password)
+│   │       ├── RegisterScreen.jsx        # Account creation with validation rules
+│   │       ├── DashboardScreen.jsx       # Library overview & Shared With Me
+│   │       ├── UploadScreen.jsx          # Document upload interface
+│   │       ├── DocumentDetailScreen.jsx  # Chapters, AI tools, sharing & offline save
+│   │       ├── AccountScreen.jsx         # Profile, preferences & offline sync status
+│   │       └── Screens.css               # Screen-level responsive layouts
 │   ├── context/
 │   │   ├── AuthContext.js        # React Context definition
 │   │   ├── AuthProvider.jsx      # Session provider & automatic token rehydration
 │   │   └── useAuth.js            # Consumer hook for authentication state
-│   ├── App.jsx                   # Main layout and screen router
+│   ├── App.jsx                   # Main layout, auto-sync & screen router
 │   ├── main.jsx                  # Application entry point
 │   ├── App.css                   # Global layout styling
 │   └── index.css                 # Base resets and typography
 ├── .env                          # Local environment variables
 ├── .env.example                  # Environment template
-├── vite.config.js                # Vite build config & dev proxy
+├── vite.config.js                # Vite build config, COOP/COEP headers & dev proxy
 └── package.json                  # Dependencies and scripts
 ```
 
@@ -73,7 +84,7 @@ frontend/
 ### 1. Navigate to Frontend Directory
 
 ```powershell
-cd frontend
+cd web_frontend
 ```
 
 ### 2. Install Dependencies

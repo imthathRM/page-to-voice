@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Button from '../common/Button/Button';
 import Modal from '../common/Modal/Modal';
 import Alert from '../common/Alert/Alert';
 import { getBaseUrl } from '../../api/apiClient';
+import syncService from '../../api/syncService';
 import './Screens.css';
 
 /**
@@ -23,7 +24,55 @@ export function AccountScreen({
   isLoading = false,
 }) {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [settings, setSettings] = useState(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [syncInfo, setSyncInfo] = useState({ storageMode: 'initializing', isPersistent: false, warning: null, pendingCount: 0 });
+  const [syncing, setSyncing] = useState(false);
+  const [statusMessage, setStatusMessage] = useState(null);
   const backendBaseUrl = getBaseUrl() || 'http://localhost:8000';
+
+  useEffect(() => {
+    if (!user || user.isLocalPreview) return;
+    syncService.getUserSettings().then(setSettings).catch(() => {});
+    syncService.getSyncStatus().then(setSyncInfo).catch(() => {});
+  }, [user]);
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    if (!settings) return;
+    setSavingSettings(true);
+    setStatusMessage(null);
+    try {
+      const updated = await syncService.updateUserSettings({
+        playback_speed: Number(settings.playback_speed),
+        preferred_language: settings.preferred_language,
+        theme: settings.theme,
+      });
+      setSettings(updated);
+      setStatusMessage('Preferences saved to MySQL.');
+    } catch (err) {
+      setStatusMessage(err.message || 'Failed to save preferences.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    setStatusMessage(null);
+    try {
+      const res = await syncService.syncNow();
+      const status = await syncService.getSyncStatus();
+      setSyncInfo(status);
+      setStatusMessage(
+        `Sync complete (${res.storageMode}): ${res.push.processed} pushed, ${res.push.skipped_duplicates} deduplicated.`
+      );
+    } catch (err) {
+      setStatusMessage(err.message || 'Sync failed.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleConfirmLogout = async () => {
     setIsLogoutModalOpen(false);
@@ -140,7 +189,73 @@ export function AccountScreen({
             <span className="detail-label">Backend Service</span>
             <span className="detail-value">{backendBaseUrl}</span>
           </div>
+          <div className="detail-item">
+            <span className="detail-label">Offline SQLite Engine</span>
+            <span className="detail-value">
+              {syncInfo.isPersistent ? 'OPFS Persistent SQLite' : 'Temporary Memory Fallback'} ({syncInfo.pendingCount} pending sync)
+            </span>
+          </div>
         </div>
+
+        {statusMessage && (
+          <Alert type="info" title="Status" onClose={() => setStatusMessage(null)}>
+            {statusMessage}
+          </Alert>
+        )}
+
+        {settings && (
+          <form onSubmit={handleSaveSettings} style={{ marginBottom: '20px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px' }}>Playback & App Preferences</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+              <label style={{ fontSize: '13px', color: '#475569' }}>
+                Playback Speed
+                <select
+                  value={settings.playback_speed}
+                  onChange={(e) => setSettings({ ...settings, playback_speed: parseFloat(e.target.value) })}
+                  style={{ display: 'block', width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value={0.75}>0.75x</option>
+                  <option value={1}>1.0x</option>
+                  <option value={1.25}>1.25x</option>
+                  <option value={1.5}>1.5x</option>
+                  <option value={2}>2.0x</option>
+                </select>
+              </label>
+              <label style={{ fontSize: '13px', color: '#475569' }}>
+                Preferred Language
+                <select
+                  value={settings.preferred_language}
+                  onChange={(e) => setSettings({ ...settings, preferred_language: e.target.value })}
+                  style={{ display: 'block', width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value="en">English (en)</option>
+                  <option value="ta">Tamil (ta)</option>
+                  <option value="si">Sinhala (si)</option>
+                </select>
+              </label>
+              <label style={{ fontSize: '13px', color: '#475569' }}>
+                Theme
+                <select
+                  value={settings.theme}
+                  onChange={(e) => setSettings({ ...settings, theme: e.target.value })}
+                  style={{ display: 'block', width: '100%', padding: '8px', marginTop: '4px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                >
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <Button type="submit" variant="primary" size="sm" loading={savingSettings}>
+                Save Preferences
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={handleSyncNow} loading={syncing}>
+                Sync Offline SQLite Now
+              </Button>
+            </div>
+          </form>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
           <Button
