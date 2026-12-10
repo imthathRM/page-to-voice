@@ -26,7 +26,7 @@ class ResponsiveMobileScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       key: scaffoldKey,
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       drawer: drawer,
       bottomNavigationBar: bottomNavigationBar,
       body: SafeArea(
@@ -46,7 +46,7 @@ class ResponsiveMobileScaffold extends StatelessWidget {
   }
 }
 
-/// Elevated white card matching the Figma surface styling.
+/// Elevated surface card matching the Figma surface styling in Light & Dark modes.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -61,18 +61,20 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
+        border: Border.all(color: palette.border),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: palette.cardShadow,
             blurRadius: 18,
-            offset: Offset(0, 6),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -112,6 +114,8 @@ class LabeledInputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -123,7 +127,7 @@ class LabeledInputField extends StatelessWidget {
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                   ),
             ),
             if (rightLabelWidget != null) rightLabelWidget!,
@@ -137,17 +141,17 @@ class LabeledInputField extends StatelessWidget {
           textInputAction: textInputAction,
           validator: validator,
           onChanged: onChanged,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: AppColors.textPrimary,
+            color: palette.textPrimary,
           ),
           decoration: InputDecoration(
             hintText: hintText,
             prefixIcon: Icon(
               prefixIcon,
               size: 19,
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
             ),
             suffixIcon: suffixWidget,
           ),
@@ -164,9 +168,9 @@ class SoftPillBadge extends StatelessWidget {
     required this.label,
     this.icon,
     this.showDot = false,
-    this.backgroundColor = AppColors.primarySoft,
-    this.borderColor = AppColors.primarySoftBorder,
-    this.foregroundColor = AppColors.primary,
+    this.backgroundColor,
+    this.borderColor,
+    this.foregroundColor,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     this.fontSize = 11.5,
   });
@@ -174,20 +178,25 @@ class SoftPillBadge extends StatelessWidget {
   final String label;
   final IconData? icon;
   final bool showDot;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color foregroundColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? foregroundColor;
   final EdgeInsetsGeometry padding;
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final resolvedBg = backgroundColor ?? palette.primarySoft;
+    final resolvedBorder = borderColor ?? palette.primarySoftBorder;
+    final resolvedFg = foregroundColor ?? palette.primary;
+
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: resolvedBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -197,13 +206,13 @@ class SoftPillBadge extends StatelessWidget {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: foregroundColor,
+                color: resolvedFg,
                 shape: BoxShape.circle,
               ),
             ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
-            Icon(icon, size: fontSize + 2.5, color: foregroundColor),
+            Icon(icon, size: fontSize + 2.5, color: resolvedFg),
             const SizedBox(width: 5),
           ],
           Text(
@@ -211,7 +220,7 @@ class SoftPillBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w600,
-              color: foregroundColor,
+              color: resolvedFg,
             ),
           ),
         ],
@@ -231,21 +240,23 @@ class CircularBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Material(
-      color: AppColors.surface,
-      shape: const CircleBorder(
-        side: BorderSide(color: AppColors.border),
+      color: palette.surface,
+      shape: CircleBorder(
+        side: BorderSide(color: palette.border),
       ),
       child: InkWell(
         onTap: onPressed,
         customBorder: const CircleBorder(),
-        child: const SizedBox(
+        child: SizedBox(
           width: 40,
           height: 40,
           child: Icon(
             Icons.arrow_back_rounded,
             size: 20,
-            color: AppColors.textPrimary,
+            color: palette.textPrimary,
           ),
         ),
       ),
@@ -260,34 +271,39 @@ class SoftCalloutBox extends StatelessWidget {
     required this.icon,
     required this.child,
     this.title,
-    this.backgroundColor = AppColors.tintedCard,
-    this.borderColor = AppColors.primarySoftBorder,
-    this.iconColor = AppColors.primary,
+    this.backgroundColor,
+    this.borderColor,
+    this.iconColor,
   });
 
   final IconData icon;
   final String? title;
   final Widget child;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color iconColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final resolvedBg = backgroundColor ?? palette.tintedCard;
+    final resolvedBorder = borderColor ?? palette.primarySoftBorder;
+    final resolvedIcon = iconColor ?? palette.primary;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: resolvedBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 17, color: iconColor),
+            child: Icon(icon, size: 17, color: resolvedIcon),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -297,10 +313,10 @@ class SoftCalloutBox extends StatelessWidget {
                 if (title != null) ...[
                   Text(
                     title!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: palette.primary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -328,8 +344,9 @@ class ValidationCheckChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = satisfied ? AppColors.infoSoft : AppColors.inputFill;
-    final fgColor = satisfied ? AppColors.primary : AppColors.textSecondary;
+    final palette = context.palette;
+    final bgColor = satisfied ? palette.infoSoft : palette.inputFill;
+    final fgColor = satisfied ? palette.primary : palette.textSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -337,7 +354,7 @@ class ValidationCheckChip extends StatelessWidget {
         color: bgColor,
         borderRadius: BorderRadius.circular(AppRadii.pill),
         border: Border.all(
-          color: satisfied ? AppColors.infoBorder : AppColors.border,
+          color: satisfied ? palette.infoBorder : palette.border,
         ),
       ),
       child: Row(

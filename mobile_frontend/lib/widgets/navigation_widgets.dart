@@ -28,10 +28,12 @@ class UserBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.border)),
       ),
       child: SafeArea(
         top: false,
@@ -89,7 +91,8 @@ class _UserNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final palette = context.palette;
+    final color = selected ? palette.primary : palette.textSecondary;
 
     return InkWell(
       onTap: onTap,
@@ -97,7 +100,7 @@ class _UserNavItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.infoSoft : Colors.transparent,
+          color: selected ? palette.infoSoft : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
         child: Column(
@@ -135,6 +138,8 @@ class UserBrandTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       children: [
         const AppBrandLogo(size: 36),
@@ -169,9 +174,9 @@ class UserBrandTopBar extends StatelessWidget {
                     ),
                   );
               },
-          icon: const Icon(
+          icon: Icon(
             Icons.search_rounded,
-            color: AppColors.textSecondary,
+            color: palette.textSecondary,
             size: 23,
           ),
           tooltip: 'Search',
@@ -187,8 +192,8 @@ class UserBrandTopBar extends StatelessWidget {
           child: Container(
             width: 36,
             height: 36,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
+            decoration: BoxDecoration(
+              color: palette.primaryButton,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -218,13 +223,15 @@ class UserSubPageTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       children: [
         IconButton(
           onPressed: onBackTap ?? () => Navigator.of(context).pop(),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_rounded,
-            color: AppColors.textPrimary,
+            color: palette.textPrimary,
             size: 22,
           ),
           padding: EdgeInsets.zero,
@@ -255,9 +262,9 @@ class UserSubPageTopBar extends StatelessWidget {
                     ),
                   );
               },
-          icon: const Icon(
+          icon: Icon(
             Icons.more_vert_rounded,
-            color: AppColors.textSecondary,
+            color: palette.textSecondary,
             size: 21,
           ),
           tooltip: 'More options',
@@ -270,8 +277,8 @@ class UserSubPageTopBar extends StatelessWidget {
           child: Container(
             width: 34,
             height: 34,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
+            decoration: BoxDecoration(
+              color: palette.primaryButton,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -311,6 +318,7 @@ class EmptyStateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return SurfaceCard(
       padding: padding,
@@ -321,11 +329,11 @@ class EmptyStateCard extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: AppColors.infoSoft,
+              color: palette.infoSoft,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.infoBorder),
+              border: Border.all(color: palette.infoBorder),
             ),
-            child: Icon(icon, size: 26, color: AppColors.primary),
+            child: Icon(icon, size: 26, color: palette.primary),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -366,12 +374,14 @@ class ThemeModeSegmentedToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.inputFill,
+        color: palette.inputFill,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         children: [
@@ -413,8 +423,10 @@ class _SegmentOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Material(
-      color: selected ? AppColors.surface : Colors.transparent,
+      color: selected ? palette.surface : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadii.sm),
       child: InkWell(
         onTap: onTap,
@@ -424,7 +436,7 @@ class _SegmentOption extends StatelessWidget {
           decoration: selected
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadii.sm),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: palette.border),
                 )
               : null,
           child: Row(
@@ -433,7 +445,7 @@ class _SegmentOption extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: selected ? AppColors.primary : AppColors.textSecondary,
+                color: selected ? palette.primary : palette.textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
@@ -441,7 +453,7 @@ class _SegmentOption extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                  color: selected ? palette.primary : palette.textSecondary,
                 ),
               ),
             ],
@@ -467,6 +479,8 @@ class PlaybackSpeedSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: speeds.map((speed) {
@@ -480,10 +494,10 @@ class PlaybackSpeedSelector extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : AppColors.inputFill,
+                  color: isSelected ? palette.primaryButton : palette.inputFill,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.border,
+                    color: isSelected ? palette.primaryButton : palette.border,
                   ),
                 ),
                 child: Text(
@@ -492,7 +506,7 @@ class PlaybackSpeedSelector extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : palette.textSecondary,
                   ),
                 ),
               ),
@@ -523,8 +537,10 @@ class AdminNavigationDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Drawer(
-      backgroundColor: AppColors.surface,
+      backgroundColor: palette.surface,
       width: 268,
       child: SafeArea(
         child: Column(
@@ -539,7 +555,7 @@ class AdminNavigationDrawer extends StatelessWidget {
                     icon: Icons.admin_panel_settings_outlined,
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -548,15 +564,15 @@ class AdminNavigationDrawer extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
-                        SizedBox(height: 1),
+                        const SizedBox(height: 1),
                         Text(
                           'Page to Voice Control',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ),
                         ),
                       ],
@@ -564,16 +580,16 @@ class AdminNavigationDrawer extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 20,
-                      color: AppColors.textSecondary,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: palette.divider),
             const SizedBox(height: 12),
             _DrawerNavTile(
               icon: Icons.dashboard_outlined,
@@ -593,19 +609,19 @@ class AdminNavigationDrawer extends StatelessWidget {
               selected: activeRoute == AppRoutes.adminSettings,
               onTap: () => _navigate(context, AppRoutes.adminSettings),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Divider(height: 1, color: AppColors.divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Divider(height: 1, color: palette.divider),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text(
                 'SWITCH VIEW',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.7,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
             ),
@@ -623,9 +639,9 @@ class AdminNavigationDrawer extends StatelessWidget {
               },
             ),
             const Spacer(),
-            const Divider(height: 1, color: AppColors.divider),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            Divider(height: 1, color: palette.divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -633,7 +649,7 @@ class AdminNavigationDrawer extends StatelessWidget {
                     'v2.4.0 Engine',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                     ),
                   ),
                   Row(
@@ -641,15 +657,15 @@ class AdminNavigationDrawer extends StatelessWidget {
                       Icon(
                         Icons.circle,
                         size: 8,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
-                      SizedBox(width: 5),
+                      const SizedBox(width: 5),
                       Text(
                         'Online',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                     ],
@@ -679,10 +695,12 @@ class _DrawerNavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: Material(
-        color: selected ? AppColors.primarySoft : Colors.transparent,
+        color: selected ? palette.primarySoft : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadii.md),
         child: InkWell(
           onTap: onTap,
@@ -694,7 +712,7 @@ class _DrawerNavTile extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                  color: selected ? palette.primary : palette.textSecondary,
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -702,7 +720,7 @@ class _DrawerNavTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.primary : AppColors.textPrimary,
+                    color: selected ? palette.primary : palette.textPrimary,
                   ),
                 ),
               ],

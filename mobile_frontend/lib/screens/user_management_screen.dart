@@ -39,6 +39,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       scaffoldKey: _scaffoldKey,
@@ -76,14 +77,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.infoSoft,
+                  color: palette.infoSoft,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.infoBorder),
+                  border: Border.all(color: palette.infoBorder),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.manage_accounts_outlined,
                   size: 19,
-                  color: AppColors.primary,
+                  color: palette.primary,
                 ),
               ),
             ],
@@ -92,12 +93,17 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           TextField(
             controller: _searchController,
             onChanged: (_) => setState(() {}),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: palette.textPrimary,
+            ),
             decoration: InputDecoration(
               hintText: 'Search by name, email, or user ID...',
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 20,
-                color: AppColors.textSecondary,
+                color: palette.textSecondary,
               ),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -105,10 +111,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         _searchController.clear();
                         setState(() {});
                       },
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.cancel_outlined,
                         size: 18,
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                     )
                   : null,
@@ -136,12 +142,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color:
-                            isSelected ? AppColors.primary : AppColors.surface,
+                        color: isSelected
+                            ? palette.primaryButton
+                            : palette.surface,
                         borderRadius: BorderRadius.circular(AppRadii.pill),
                         border: Border.all(
-                          color:
-                              isSelected ? AppColors.primary : AppColors.border,
+                          color: isSelected
+                              ? palette.primaryButton
+                              : palette.border,
                         ),
                       ),
                       child: Row(
@@ -153,8 +161,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             color: isSelected
                                 ? Colors.white
                                 : (index == 2
-                                    ? AppColors.danger
-                                    : AppColors.textSecondary),
+                                    ? palette.danger
+                                    : palette.textSecondary),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -164,7 +172,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               fontWeight: FontWeight.w600,
                               color: isSelected
                                   ? Colors.white
-                                  : AppColors.textPrimary,
+                                  : palette.textPrimary,
                             ),
                           ),
                         ],
@@ -196,20 +204,20 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               const Spacer(),
               GestureDetector(
                 onTap: () => _showFeedback('No users available to sort.'),
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
                       'Sort by Activity',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
                     ),
                     Icon(
                       Icons.arrow_drop_down_rounded,
                       size: 18,
-                      color: AppColors.primary,
+                      color: palette.primary,
                     ),
                   ],
                 ),
@@ -230,13 +238,15 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Widget _buildConsoleHeader(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       children: [
         IconButton(
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-          icon: const Icon(
+          icon: Icon(
             Icons.menu_rounded,
-            color: AppColors.textPrimary,
+            color: palette.textPrimary,
             size: 23,
           ),
           padding: EdgeInsets.zero,
@@ -276,13 +286,15 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         ),
         IconButton(
           onPressed: () {
-            Navigator.of(context)
-                .pushReplacementNamed(AppRoutes.adminSignIn);
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              AppRoutes.login,
+              (route) => false,
+            );
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.logout_rounded,
             size: 20,
-            color: AppColors.textSecondary,
+            color: palette.textSecondary,
           ),
           tooltip: 'Admin Sign Out',
         ),
@@ -295,8 +307,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           child: Container(
             width: 34,
             height: 34,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
+            decoration: BoxDecoration(
+              color: palette.primaryButton,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -311,37 +323,40 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Widget _buildEmptyInspectorCard(BuildContext context) {
+    final palette = context.palette;
+
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
       borderRadius: AppRadii.xl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
-                  Icon(Icons.circle, size: 7, color: AppColors.textMuted),
-                  SizedBox(width: 6),
+                  Icon(Icons.circle, size: 7, color: palette.textMuted),
+                  const SizedBox(width: 6),
                   Text(
                     'ACTIVE INSPECTOR',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
-                      color: AppColors.primary,
+                      color: palette.primary,
                     ),
                   ),
                 ],
               ),
               SoftPillBadge(
                 label: 'No Selection',
-                backgroundColor: AppColors.inputFill,
-                borderColor: AppColors.border,
-                foregroundColor: AppColors.textSecondary,
+                backgroundColor: palette.inputFill,
+                borderColor: palette.border,
+                foregroundColor: palette.textSecondary,
                 fontSize: 10.5,
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
             ],
           ),
@@ -352,18 +367,18 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.infoSoft,
+                  color: palette.infoSoft,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.infoBorder),
+                  border: Border.all(color: palette.infoBorder),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_outline_rounded,
                   size: 24,
-                  color: AppColors.primary,
+                  color: palette.primary,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -372,15 +387,15 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Select a user record once accounts exist to inspect details.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
@@ -435,9 +450,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               onPressed: () =>
                   _showFeedback('No user selected for password reset.'),
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.infoSoft,
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.infoBorder),
+                backgroundColor: palette.infoSoft,
+                foregroundColor: palette.primary,
+                side: BorderSide(color: palette.infoBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
@@ -453,9 +468,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               onPressed: () =>
                   _showFeedback('No user selected to suspend.'),
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.dangerSoft,
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.dangerBorder),
+                backgroundColor: palette.dangerSoft,
+                foregroundColor: palette.danger,
+                side: BorderSide(color: palette.dangerBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
@@ -483,25 +498,27 @@ class _InspectorMetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.tintedCard,
+        color: palette.tintedCard,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: AppColors.primary),
+              Icon(icon, size: 13, color: palette.primary),
               const SizedBox(width: 5),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
             ],
@@ -509,10 +526,10 @@ class _InspectorMetricTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
             ),
           ),
         ],

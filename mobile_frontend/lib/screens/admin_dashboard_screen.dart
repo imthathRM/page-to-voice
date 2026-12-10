@@ -25,6 +25,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       scaffoldKey: _scaffoldKey,
@@ -40,9 +41,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         children: [
           _buildTopBar(context),
           const SizedBox(height: AppSpacing.lg),
-          _buildClusterBanner(),
+          _buildClusterBanner(context),
           const SizedBox(height: AppSpacing.lg),
-          _buildKpiGrid(),
+          _buildKpiGrid(context),
           const SizedBox(height: AppSpacing.lg),
           _AdminActionCard(
             icon: Icons.people_outline_rounded,
@@ -82,8 +83,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: palette.primary,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -93,12 +94,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       onTap: () => _showFeedback(
                         'No activity log entries available yet.',
                       ),
-                      child: const Text(
+                      child: Text(
                         'View Log',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                     ),
@@ -112,16 +113,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     vertical: AppSpacing.xl,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.tintedCard,
+                    color: palette.tintedCard,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Column(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.history_toggle_off_rounded,
                         size: 26,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -141,18 +142,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
-                  Icon(Icons.circle, size: 7, color: AppColors.textMuted),
-                  SizedBox(width: 6),
+                  Icon(Icons.circle, size: 7, color: palette.textMuted),
+                  const SizedBox(width: 6),
                   Text(
                     'Backend not connected',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                     ),
                   ),
                 ],
@@ -161,7 +162,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 'Frontend Mode',
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
             ],
@@ -173,15 +174,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildTopBar(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         IconButton(
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-          icon: const Icon(
+          icon: Icon(
             Icons.menu_rounded,
-            color: AppColors.textPrimary,
+            color: palette.textPrimary,
             size: 23,
           ),
           padding: EdgeInsets.zero,
@@ -220,8 +222,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
+            decoration: BoxDecoration(
+              color: palette.primaryButton,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -234,22 +236,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const SizedBox(width: 6),
         InkWell(
           onTap: () {
-            Navigator.of(context)
-                .pushReplacementNamed(AppRoutes.adminSignIn);
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              AppRoutes.login,
+              (route) => false,
+            );
           },
           borderRadius: BorderRadius.circular(AppRadii.sm),
           child: Container(
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.dangerSoft,
+              color: palette.dangerSoft,
               borderRadius: BorderRadius.circular(AppRadii.sm),
-              border: Border.all(color: AppColors.dangerBorder),
+              border: Border.all(color: palette.dangerBorder),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.logout_rounded,
               size: 16,
-              color: AppColors.danger,
+              color: palette.danger,
             ),
           ),
         ),
@@ -257,14 +261,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildClusterBanner() {
+  Widget _buildClusterBanner(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.infoSoft,
+        color: palette.infoSoft,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.infoBorder),
+        border: Border.all(color: palette.infoBorder),
       ),
       child: Row(
         children: [
@@ -272,7 +278,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: palette.primaryButton,
               borderRadius: BorderRadius.circular(AppRadii.sm),
             ),
             child: const Icon(
@@ -282,7 +288,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -292,36 +298,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
-                    color: AppColors.textMuted,
+                    color: palette.textMuted,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'TTS Edge Node: Frontend Mode',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
               ],
             ),
           ),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Icon(
                 Icons.signal_cellular_alt_rounded,
                 size: 16,
-                color: AppColors.primary,
+                color: palette.primary,
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
                 'Standby',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+                  color: palette.primary,
                 ),
               ),
             ],
@@ -331,12 +337,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildKpiGrid() {
-    return const Column(
+  Widget _buildKpiGrid(BuildContext context) {
+    final palette = context.palette;
+
+    return Column(
       children: [
         Row(
           children: [
-            Expanded(
+            const Expanded(
               child: _AdminKpiCard(
                 icon: Icons.people_outline_rounded,
                 title: 'Total Users',
@@ -349,7 +357,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ),
             ),
-            SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: _AdminKpiCard(
                 icon: Icons.show_chart_rounded,
@@ -359,13 +367,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 trailingBadge: Icon(
                   Icons.circle,
                   size: 8,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
             ),
           ],
         ),
-        SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.md),
         Row(
           children: [
             Expanded(
@@ -379,12 +387,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                    color: palette.textMuted,
                   ),
                 ),
               ),
             ),
-            SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: _AdminKpiCard(
                 icon: Icons.description_outlined,
@@ -396,7 +404,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                    color: palette.textMuted,
                   ),
                 ),
               ),
@@ -425,6 +433,8 @@ class _AdminKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return SurfaceCard(
       padding: const EdgeInsets.all(14),
       borderRadius: AppRadii.lg,
@@ -438,10 +448,10 @@ class _AdminKpiCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: AppColors.infoSoft,
+                  color: palette.infoSoft,
                   borderRadius: BorderRadius.circular(AppRadii.sm),
                 ),
-                child: Icon(icon, size: 16, color: AppColors.primary),
+                child: Icon(icon, size: 16, color: palette.primary),
               ),
               trailingBadge,
             ],
@@ -449,27 +459,27 @@ class _AdminKpiCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: AppColors.textMuted,
+              color: palette.textMuted,
             ),
           ),
         ],
@@ -495,8 +505,10 @@ class _AdminActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Material(
-      color: tinted ? AppColors.primarySoft : AppColors.surface,
+      color: tinted ? palette.primarySoft : palette.surface,
       borderRadius: BorderRadius.circular(AppRadii.lg),
       child: InkWell(
         onTap: onTap,
@@ -507,7 +519,7 @@ class _AdminActionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.lg),
             border: Border.all(
-              color: tinted ? AppColors.primarySoftBorder : AppColors.border,
+              color: tinted ? palette.primarySoftBorder : palette.border,
             ),
           ),
           child: Row(
@@ -516,10 +528,10 @@ class _AdminActionCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: tinted ? AppColors.surface : AppColors.infoSoft,
+                  color: tinted ? palette.surface : palette.infoSoft,
                   borderRadius: BorderRadius.circular(AppRadii.sm),
                 ),
-                child: Icon(icon, size: 19, color: AppColors.primary),
+                child: Icon(icon, size: 19, color: palette.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -528,27 +540,27 @@ class _AdminActionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: AppColors.textSecondary,
+                color: palette.textSecondary,
               ),
             ],
           ),

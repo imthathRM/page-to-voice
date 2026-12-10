@@ -17,6 +17,7 @@ class AppBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final radius = size * 0.28;
     final iconSize = size * 0.50;
 
@@ -29,11 +30,14 @@ class AppBrandLogo extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.primary,
             borderRadius: BorderRadius.circular(radius),
-            boxShadow: const [
+            border: palette.isDark
+                ? Border.all(color: palette.primarySoftBorder)
+                : null,
+            boxShadow: [
               BoxShadow(
-                color: AppColors.primaryShadow,
+                color: palette.primaryShadow,
                 blurRadius: 14,
-                offset: Offset(0, 6),
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -55,7 +59,7 @@ class AppBrandLogo extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.primaryDark,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.background, width: 2),
+                border: Border.all(color: palette.background, width: 2),
               ),
               child: Icon(
                 badgeIcon,

@@ -81,6 +81,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   void _openProfileSheet() {
+    final palette = context.palette;
+
     showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -95,9 +97,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 style: Theme.of(sheetContext).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 MockAppData.defaultLoginEmail,
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: palette.textSecondary),
               ),
               const SizedBox(height: AppSpacing.lg),
               ElevatedButton.icon(
@@ -133,6 +135,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return ResponsiveMobileScaffold(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontalPadding,
@@ -151,7 +155,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           const SizedBox(height: AppSpacing.xl),
           _buildWelcomeRow(context),
           const SizedBox(height: AppSpacing.lg),
-          _buildImportHeroCard(),
+          _buildImportHeroCard(context),
+          const SizedBox(height: AppSpacing.md),
+          const _SupportedFormatsCard(),
           const SizedBox(height: AppSpacing.lg),
           _buildStatisticsRow(),
           const SizedBox(height: AppSpacing.xl),
@@ -167,32 +173,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     onClear: _clearSelectedFile,
                   )
                 : null,
-            action: OutlinedButton.icon(
-              onPressed: _isOpeningPicker ? null : _handleChoosePdf,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primarySoftBorder),
-                backgroundColor: AppColors.tintedCard,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-              ),
-              icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: const Text('Select PDF Document'),
-            ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          const SoftCalloutBox(
+          SoftCalloutBox(
             icon: Icons.lightbulb_outline_rounded,
-            backgroundColor: AppColors.infoSoft,
-            borderColor: AppColors.infoBorder,
+            backgroundColor: palette.infoSoft,
+            borderColor: palette.infoBorder,
             child: Text(
               MockAppData.dashboardTip,
               style: TextStyle(
                 fontSize: 12.2,
-                color: AppColors.textSecondary,
+                color: palette.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -235,7 +226,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  Widget _buildImportHeroCard() {
+  Widget _buildImportHeroCard(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -246,11 +239,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           colors: [AppColors.primary, AppColors.primaryDark],
         ),
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        boxShadow: const [
+        border: palette.isDark
+            ? Border.all(color: palette.primarySoftBorder)
+            : null,
+        boxShadow: [
           BoxShadow(
-            color: AppColors.primaryShadow,
+            color: palette.primaryShadow,
             blurRadius: 18,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -276,16 +272,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Import New Document',
+                  'Turn Your Documents into Natural-Sounding Audiobooks',
                   style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
+                    height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 const Text(
-                  'Upload any PDF or EPUB to synthesize human speech or smart chapters.',
+                  'Upload documents in 13 supported formats and transform your content into an intelligent listening experience with natural speech and smart chapters.',
                   style: TextStyle(
                     fontSize: 12.5,
                     color: Color(0xFFDCE6F2),
@@ -341,7 +338,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             icon: Icons.library_books_outlined,
             footerIcon: Icons.menu_book_outlined,
             footerText: MockAppData.emptyLibrarySubtitle,
-            footerColor: AppColors.textSecondary,
           ),
         ),
         SizedBox(width: AppSpacing.md),
@@ -352,7 +348,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             icon: Icons.graphic_eq_rounded,
             footerIcon: Icons.headphones_outlined,
             footerText: MockAppData.emptyActiveSubtitle,
-            footerColor: AppColors.textSecondary,
           ),
         ),
       ],
@@ -361,6 +356,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   Widget _buildLibrarySectionHeader(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -375,16 +371,89 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          child: const Text(
+          child: Text(
             'View Library',
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.primary,
+              color: palette.primary,
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SupportedFormatsCard extends StatelessWidget {
+  const _SupportedFormatsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return SurfaceCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      borderRadius: AppRadii.lg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 16,
+                    color: palette.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Supported Document Formats',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: palette.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SoftPillBadge(
+                label: '13 Formats',
+                fontSize: 10.5,
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: MockAppData.supportedDocumentFormats.map((format) {
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.tintedCard,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: palette.infoBorder),
+                ),
+                child: Text(
+                  format,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: palette.primary,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -400,29 +469,31 @@ class _SelectedFileNoticeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: palette.primarySoft,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.primarySoftBorder),
+        border: Border.all(color: palette.primarySoftBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.picture_as_pdf_outlined,
             size: 16,
-            color: AppColors.primary,
+            color: palette.primary,
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               'File selected: $fileName',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: palette.primary,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -431,12 +502,12 @@ class _SelectedFileNoticeChip extends StatelessWidget {
           InkWell(
             onTap: onClear,
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            child: const Padding(
-              padding: EdgeInsets.all(2),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
               child: Icon(
                 Icons.close_rounded,
                 size: 15,
-                color: AppColors.primary,
+                color: palette.primary,
               ),
             ),
           ),
@@ -453,7 +524,6 @@ class _StatCard extends StatelessWidget {
     required this.icon,
     required this.footerIcon,
     required this.footerText,
-    required this.footerColor,
   });
 
   final String label;
@@ -461,10 +531,11 @@ class _StatCard extends StatelessWidget {
   final IconData icon;
   final IconData footerIcon;
   final String footerText;
-  final Color footerColor;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return SurfaceCard(
       padding: const EdgeInsets.all(14),
       borderRadius: AppRadii.lg,
@@ -476,37 +547,37 @@ class _StatCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
               Container(
                 width: 30,
                 height: 30,
-                decoration: const BoxDecoration(
-                  color: AppColors.infoSoft,
+                decoration: BoxDecoration(
+                  color: palette.infoSoft,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 16, color: AppColors.primary),
+                child: Icon(icon, size: 16, color: palette.primary),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: palette.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(footerIcon, size: 14, color: footerColor),
+              Icon(footerIcon, size: 14, color: palette.textSecondary),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -514,7 +585,7 @@ class _StatCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: footerColor,
+                    color: palette.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),

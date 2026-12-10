@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/mock_data.dart';
 import '../routes.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_controller.dart';
 import '../widgets/app_brand_logo.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/navigation_widgets.dart';
@@ -17,7 +18,7 @@ class AdminSettingsScreen extends StatefulWidget {
 
 class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  bool _isDarkMode = false;
+  bool _fallbackDarkMode = false;
   bool _auditLogging = true;
   bool _verboseLogging = true;
 
@@ -30,6 +31,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
+    final themeController = ThemeControllerScope.maybeOf(context);
+    final isDarkMode = themeController?.isDarkMode ?? _fallbackDarkMode;
 
     return ResponsiveMobileScaffold(
       scaffoldKey: _scaffoldKey,
@@ -47,9 +51,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             children: [
               IconButton(
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                icon: const Icon(
+                icon: Icon(
                   Icons.menu_rounded,
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                   size: 23,
                 ),
                 padding: EdgeInsets.zero,
@@ -67,17 +71,17 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_rounded,
                   size: 16,
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
-                label: const Text(
+                label: Text(
                   'Dashboard',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -141,19 +145,19 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                             ],
                           ),
                           const SizedBox(height: 3),
-                          const Text(
+                          Text(
                             'System Console Profile',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
+                          Text(
                             MockAppData.defaultAdminEmail,
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                           ),
                         ],
@@ -166,11 +170,11 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.infoSoft,
+                    color: palette.infoSoft,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.infoBorder),
+                    border: Border.all(color: palette.infoBorder),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Expanded(
                         child: Column(
@@ -182,25 +186,25 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6,
-                                color: AppColors.textMuted,
+                                color: palette.textMuted,
                               ),
                             ),
-                            SizedBox(height: 3),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
                                 Icon(
                                   Icons.verified_user_outlined,
                                   size: 15,
-                                  color: AppColors.primary,
+                                  color: palette.primary,
                                 ),
-                                SizedBox(width: 6),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     'Console UI Preview',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
+                                      color: palette.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -211,12 +215,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       ),
                       SoftPillBadge(
                         label: 'Local',
-                        backgroundColor: AppColors.surface,
-                        borderColor: AppColors.border,
-                        foregroundColor: AppColors.primary,
+                        backgroundColor: palette.surface,
+                        borderColor: palette.border,
+                        foregroundColor: palette.primary,
                         fontSize: 10.5,
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
                       ),
                     ],
                   ),
@@ -233,10 +239,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.monitor_outlined,
                       size: 18,
-                      color: AppColors.primary,
+                      color: palette.primary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -247,36 +253,38 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         ),
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Local state',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const Text(
+                Text(
                   'Admin Console Theme',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 ThemeModeSegmentedToggle(
-                  isDarkMode: _isDarkMode,
+                  isDarkMode: isDarkMode,
                   onChanged: (dark) {
-                    setState(() {
-                      _isDarkMode = dark;
-                    });
+                    if (themeController != null) {
+                      themeController.setDarkMode(dark);
+                    } else {
+                      setState(() {
+                        _fallbackDarkMode = dark;
+                      });
+                    }
                     _showFeedback(
-                      dark
-                          ? 'Dark Mode selected (frontend toggle preview).'
-                          : 'Light Mode selected.',
+                      dark ? 'Dark Mode enabled.' : 'Light Mode enabled.',
                     );
                   },
                 ),
@@ -285,21 +293,21 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.tintedCard,
+                    color: palette.tintedCard,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Column(
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.shield_outlined,
                             size: 18,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -308,15 +316,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
+                                    color: palette.textPrimary,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
                                   'Capture console operations when backend is enabled',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: AppColors.textMuted,
+                                    color: palette.textMuted,
                                   ),
                                 ),
                               ],
@@ -332,15 +340,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                           ),
                         ],
                       ),
-                      const Divider(height: 18, color: AppColors.divider),
+                      Divider(height: 18, color: palette.divider),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Telemetry Verbosity',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                           InkWell(
@@ -354,9 +362,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               label: _verboseLogging
                                   ? 'Log Level: Verbose'
                                   : 'Log Level: Standard',
-                              backgroundColor: AppColors.surface,
-                              borderColor: AppColors.border,
-                              foregroundColor: AppColors.primary,
+                              backgroundColor: palette.surface,
+                              borderColor: palette.border,
+                              foregroundColor: palette.primary,
                               fontSize: 11,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -374,32 +382,32 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.tintedCard,
+                    color: palette.tintedCard,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(
                             Icons.graphic_eq_rounded,
                             size: 17,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Voice Synthesis Node',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
-                          SoftPillBadge(
+                          const SoftPillBadge(
                             showDot: true,
                             label: 'Standby',
                             fontSize: 10.5,
@@ -411,14 +419,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'Cluster Endpoint',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                           ),
                           Text(
@@ -426,20 +434,20 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'SLA Health',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                           ),
                           Text(
@@ -447,7 +455,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                              color: palette.primary,
                             ),
                           ),
                         ],
@@ -455,12 +463,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       const SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadii.pill),
-                        child: const LinearProgressIndicator(
+                        child: LinearProgressIndicator(
                           value: 0,
                           minHeight: 5,
-                          backgroundColor: AppColors.inputFill,
+                          backgroundColor: palette.inputFill,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
+                            palette.primary,
                           ),
                         ),
                       ),
@@ -471,16 +479,16 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SurfaceCard(
-            padding: EdgeInsets.all(AppSpacing.lg),
+          SurfaceCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
             borderRadius: AppRadii.xl,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    AppBrandLogo(size: 34),
-                    SizedBox(width: 10),
+                    const AppBrandLogo(size: 34),
+                    const SizedBox(width: 10),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -489,30 +497,30 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                         Text(
                           'v2.14.0 Enterprise Core • Frontend',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: AppColors.textMuted,
+                            color: palette.textMuted,
                           ),
                         ),
                       ],
                     ),
                   ],
                 ),
-                SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   'Intelligent Audiobook Generation and Listening Platform with synchronized neural text narration and enterprise controls.',
                   style: TextStyle(
                     fontSize: 12.2,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                     height: 1.45,
                   ),
                 ),
-                SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.md),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -520,7 +528,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       'Core Engine: NeuralSync',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                     ),
                     Text(
@@ -528,7 +536,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
                     ),
                   ],
@@ -541,13 +549,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.adminSignIn);
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  AppRoutes.login,
+                  (route) => false,
+                );
               },
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.dangerSoft,
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.dangerBorder),
+                backgroundColor: palette.dangerSoft,
+                foregroundColor: palette.danger,
+                side: BorderSide(color: palette.dangerBorder),
                 minimumSize: const Size(double.infinity, 48),
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),

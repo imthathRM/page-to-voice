@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:page_to_voice/main.dart';
+import 'package:page_to_voice/models/mock_data.dart';
 import 'package:page_to_voice/screens/books_library_screen.dart';
 import 'package:page_to_voice/screens/home_dashboard_screen.dart';
 import 'package:page_to_voice/theme/app_theme.dart';
 
 void main() {
-  testWidgets('Auth navigation: Login -> Create Account / Forgot Password / Admin Sign In',
+  testWidgets(
+      'Auth navigation: Unified Login supports User/Admin, Create Account, and Forgot Password',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
     expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('Account Type'), findsOneWidget);
+    expect(find.text('User'), findsOneWidget);
+    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Admin Sign In'), findsNothing);
 
     await tester.ensureVisible(find.text('Create Account'));
     await tester.tap(find.text('Create Account'));
@@ -30,38 +39,40 @@ void main() {
     await tester.tap(find.text('Back to Sign In'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome Back'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Admin Sign In'));
-    await tester.tap(find.text('Admin Sign In'));
-    await tester.pumpAndSettle();
-    expect(find.text('Administrator Sign In'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Back to User Login'));
-    await tester.tap(find.text('Back to User Login'));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
   });
 
   testWidgets('User flow connects Screens 5, 7, 6, 8, and 9 with empty states',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
-    await tester.ensureVisible(find.text('Sign In'));
-    await tester.tap(find.text('Sign In'));
+    await tester.ensureVisible(find.text('Login'));
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
 
-    // Screen 5: Home Dashboard empty state
+    // Screen 5: Home Dashboard empty state, 13 formats, single Choose PDF button
     expect(find.text('Hello, Welcome Back!'), findsOneWidget);
+    expect(
+      find.text('Turn Your Documents into Natural-Sounding Audiobooks'),
+      findsOneWidget,
+    );
+    expect(find.text('Choose PDF'), findsOneWidget);
+    expect(find.text('Select PDF Document'), findsNothing);
+    for (final format in MockAppData.supportedDocumentFormats) {
+      expect(find.text(format), findsOneWidget);
+    }
     expect(find.text('0'), findsNWidgets(2));
     expect(find.text('No books yet'), findsOneWidget);
     expect(find.text('Upload a document to get started.'), findsOneWidget);
 
-    // Screen 5 -> Screen 7: Books Library
+    // Screen 5 -> Screen 7: My Library (no Choose PDF button)
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
     expect(find.text('My Library'), findsOneWidget);
     expect(find.text('All Books (0)'), findsOneWidget);
-    expect(find.text('No books yet'), findsOneWidget);
+    expect(find.text('Choose PDF'), findsNothing);
+    expect(find.text('Import'), findsNothing);
+    expect(find.text('Your library is empty'), findsOneWidget);
+    expect(find.text('Uploaded books will appear here.'), findsOneWidget);
 
     // Screen 7 -> Screen 6: Book Details & Chapters
     await tester.ensureVisible(find.text('Book Details'));
@@ -80,7 +91,7 @@ void main() {
     expect(find.text('No summary available'), findsOneWidget);
     expect(find.text('No audio generated yet'), findsOneWidget);
 
-    // Back to Screen 6 -> Screen 9: User Settings
+    // Back to Screen 6 -> Screen 9: User Settings & Dark/Light Mode switch
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
@@ -89,6 +100,32 @@ void main() {
     expect(find.text('Preferences & Account Configuration'), findsOneWidget);
     expect(find.text('0 MB used'), findsOneWidget);
 
+    // Toggle Dark Mode and verify theme persists across navigation
+    await tester.ensureVisible(find.text('Dark Mode'));
+    await tester.tap(find.text('Dark Mode'));
+    await tester.pumpAndSettle();
+    final darkMaterialApp =
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(darkMaterialApp.themeMode, ThemeMode.dark);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Hello, Welcome Back!'))).brightness,
+      Brightness.dark,
+    );
+
+    // Toggle back to Light Mode
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Light Mode'));
+    await tester.tap(find.text('Light Mode'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Settings').first)).brightness,
+      Brightness.light,
+    );
+
     // Screen 9 -> Screen 1: Sign Out
     await tester.ensureVisible(find.text('Sign Out'));
     await tester.tap(find.text('Sign Out'));
@@ -96,16 +133,16 @@ void main() {
     expect(find.text('Welcome Back'), findsOneWidget);
   });
 
-  testWidgets('Admin flow connects Screens 4, 10, 11, and 12 with empty states',
+  testWidgets('Admin flow connects unified Login to Screens 10, 11, and 12',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
-    await tester.ensureVisible(find.text('Admin Sign In'));
-    await tester.tap(find.text('Admin Sign In'));
+    await tester.ensureVisible(find.text('Admin'));
+    await tester.tap(find.text('Admin'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Sign In as Admin'));
-    await tester.tap(find.text('Sign In as Admin'));
+    await tester.ensureVisible(find.text('Login'));
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
 
     // Screen 10: Admin Dashboard empty state
@@ -130,14 +167,14 @@ void main() {
     expect(find.text('Admin Settings'), findsOneWidget);
     expect(find.text('System Controls & Preferences'), findsOneWidget);
 
-    // Screen 12 -> Screen 4: Sign Out of Admin Console
+    // Screen 12 -> Screen 1: Sign Out of Admin Console
     await tester.ensureVisible(find.text('Sign Out of Admin Console'));
     await tester.tap(find.text('Sign Out of Admin Console'));
     await tester.pumpAndSettle();
-    expect(find.text('Administrator Sign In'), findsOneWidget);
+    expect(find.text('Welcome Back'), findsOneWidget);
   });
 
-  testWidgets('PDF file picker shows temporary message on Home and Library',
+  testWidgets('Home PDF picker works and My Library stays clean without Choose PDF',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -158,17 +195,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: BooksLibraryScreen(
-          onPickPdf: () async => 'library_test.pdf',
-        ),
+        home: const BooksLibraryScreen(),
       ),
     );
 
-    await tester.ensureVisible(find.text('Import'));
-    await tester.tap(find.text('Import'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('File selected: library_test.pdf'), findsWidgets);
-    expect(find.text('No books yet'), findsOneWidget);
+    expect(find.text('Choose PDF'), findsNothing);
+    expect(find.text('Import'), findsNothing);
+    expect(find.text('Your library is empty'), findsOneWidget);
+    expect(find.text('Uploaded books will appear here.'), findsOneWidget);
   });
 }
