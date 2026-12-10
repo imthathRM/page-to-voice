@@ -52,7 +52,7 @@ export const documentService = {
   /**
    * Clean text for voice narration using Gemini AI
    */
-  async cleanText({ text, language = 'en', chapterId }) {
+  async cleanText({ text, language, chapterId }) {
     const response = await axiosInstance.post('/api/ai/clean-text', {
       text,
       language,
@@ -64,7 +64,7 @@ export const documentService = {
   /**
    * Generate chapter summary using Gemini AI
    */
-  async summarizeText({ text, language = 'en', chapterId }) {
+  async summarizeText({ text, language, chapterId }) {
     const response = await axiosInstance.post('/api/ai/summarize', {
       text,
       language,
@@ -76,7 +76,7 @@ export const documentService = {
   /**
    * Translate text between English, Tamil, and Sinhala
    */
-  async translateText({ text, sourceLanguage = 'en', targetLanguage, chapterId }) {
+  async translateText({ text, sourceLanguage, targetLanguage, chapterId }) {
     const response = await axiosInstance.post('/api/ai/translate', {
       text,
       source_language: sourceLanguage,

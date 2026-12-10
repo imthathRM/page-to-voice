@@ -117,7 +117,7 @@ class DocumentProcessResponse(BaseModel):
 # AI Request/Response Schemas
 class CleanTextRequest(BaseModel):
     text: str
-    language: Optional[str] = "en"
+    language: Optional[str] = None
     chapter_id: Optional[int] = None
 
 
@@ -128,7 +128,7 @@ class CleanTextResponse(BaseModel):
 
 class SummarizeRequest(BaseModel):
     text: str
-    language: Optional[str] = "en"
+    language: Optional[str] = None
     chapter_id: Optional[int] = None
 
 
@@ -139,14 +139,14 @@ class SummarizeResponse(BaseModel):
 
 class TranslateRequest(BaseModel):
     text: str
-    source_language: Optional[str] = "en"
+    source_language: Optional[str] = None
     target_language: str = Field(..., description="Target language: en, ta, or si")
     chapter_id: Optional[int] = None
 
 
 class TranslateResponse(BaseModel):
     translated_text: str
-    source_language: str
+    source_language: Optional[str] = "en"
     target_language: str
     chapter_id: Optional[int] = None
 

@@ -181,7 +181,7 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
       const sourceText = chapter.processed_text || chapter.original_text;
       const res = await documentService.cleanText({
         text: sourceText,
-        language: doc.source_language || 'en',
+        language: doc.source_language || undefined,
         chapterId: chapter.id,
       });
       setDoc((prev) => ({
@@ -190,9 +190,10 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
           c.id === chapter.id ? { ...c, processed_text: res.cleaned_text } : c
         ),
       }));
+      setViewModes((prev) => ({ ...prev, [chapter.id]: 'processed' }));
       setSuccessMsg(`Chapter ${chapter.chapter_number} narration text cleaned by Gemini AI.`);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to clean text.');
+      setErrorMsg(err.response?.data?.detail || err.message || 'Failed to clean text.');
     } finally {
       setActionLoading(false);
       setActiveActionChapter(null);
@@ -207,7 +208,7 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
       const sourceText = chapter.processed_text || chapter.original_text;
       const res = await documentService.summarizeText({
         text: sourceText,
-        language: doc.source_language || 'en',
+        language: doc.source_language || undefined,
         chapterId: chapter.id,
       });
       setSummaryModal({
@@ -216,7 +217,7 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
         content: res.summary,
       });
     } catch (err) {
-      setErrorMsg(err.message || 'Summarization failed.');
+      setErrorMsg(err.response?.data?.detail || err.message || 'Summarization failed.');
     } finally {
       setActionLoading(false);
       setActiveActionChapter(null);
@@ -237,12 +238,13 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
     if (!chapter) return;
 
     setActionLoading(true);
+    setActiveActionChapter(chapter.id);
     setErrorMsg(null);
     try {
       const sourceText = chapter.processed_text || chapter.original_text;
       const res = await documentService.translateText({
         text: sourceText,
-        sourceLanguage: doc.source_language || 'en',
+        sourceLanguage: doc.source_language || undefined,
         targetLanguage: translateModal.targetLang,
         chapterId: chapter.id,
       });
@@ -252,14 +254,16 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio }) {
           c.id === chapter.id ? { ...c, processed_text: res.translated_text } : c
         ),
       }));
+      setViewModes((prev) => ({ ...prev, [chapter.id]: 'processed' }));
       setTranslateModal({ open: false, chapter: null, targetLang: 'ta' });
       setSuccessMsg(
         `Chapter ${chapter.chapter_number} translated to ${translateModal.targetLang.toUpperCase()} successfully!`
       );
     } catch (err) {
-      setErrorMsg(err.message || 'Translation failed.');
+      setErrorMsg(err.response?.data?.detail || err.message || 'Translation failed.');
     } finally {
       setActionLoading(false);
+      setActiveActionChapter(null);
     }
   };
 

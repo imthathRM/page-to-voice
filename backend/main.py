@@ -549,16 +549,20 @@ def clean_text_endpoint(
     db: Session = Depends(get_db),
 ):
     """Clean and optimize text for voice narration using Gemini AI."""
-    cleaned = gemini_service.clean_text_for_narration(req.text, language=req.language or "en")
+    try:
+        cleaned = gemini_service.clean_text_for_narration(req.text, language=req.language)
 
-    # If chapter_id was provided, update chapter's processed_text
-    if req.chapter_id:
-        chap = db.query(models.Chapter).filter(models.Chapter.id == req.chapter_id).first()
-        if chap:
-            chap.processed_text = cleaned
-            db.commit()
+        # If chapter_id was provided, update chapter's processed_text
+        if req.chapter_id:
+            chap = db.query(models.Chapter).filter(models.Chapter.id == req.chapter_id).first()
+            if chap:
+                chap.processed_text = cleaned
+                db.commit()
 
-    return schemas.CleanTextResponse(cleaned_text=cleaned, chapter_id=req.chapter_id)
+        return schemas.CleanTextResponse(cleaned_text=cleaned, chapter_id=req.chapter_id)
+    except Exception as exc:
+        logger.error(f"AI text cleaning failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"AI text cleaning failed: {str(exc)}")
 
 
 @app.post(
@@ -571,8 +575,12 @@ def summarize_endpoint(
     current_user: models.User = Depends(get_current_user),
 ):
     """Generate concise chapter summary using Gemini AI."""
-    summary = gemini_service.summarize_chapter(req.text, language=req.language or "en")
-    return schemas.SummarizeResponse(summary=summary, chapter_id=req.chapter_id)
+    try:
+        summary = gemini_service.summarize_chapter(req.text, language=req.language)
+        return schemas.SummarizeResponse(summary=summary, chapter_id=req.chapter_id)
+    except Exception as exc:
+        logger.error(f"AI summarization failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"AI summarization failed: {str(exc)}")
 
 
 @app.post(
@@ -586,24 +594,32 @@ def translate_endpoint(
     db: Session = Depends(get_db),
 ):
     """Translate text between English, Tamil, and Sinhala using Gemini AI."""
-    translated = gemini_service.translate_text(
-        req.text,
-        source_lang=req.source_language or "en",
-        target_lang=req.target_language,
-    )
+    try:
+        translated = gemini_service.translate_text(
+            req.text,
+            source_lang=req.source_language,
+            target_lang=req.target_language,
+        )
 
-    if req.chapter_id:
-        chap = db.query(models.Chapter).filter(models.Chapter.id == req.chapter_id).first()
-        if chap:
-            chap.processed_text = translated
-            db.commit()
+        if req.chapter_id:
+            chap = db.query(models.Chapter).filter(models.Chapter.id == req.chapter_id).first()
+            if chap:
+                chap.processed_text = translated
+                db.commit()
 
-    return schemas.TranslateResponse(
-        translated_text=translated,
-        source_language=req.source_language or "en",
-        target_language=req.target_language,
-        chapter_id=req.chapter_id,
-    )
+        # Resolve actual source language for the response
+        detected_src, _ = detect_language(req.text)
+        actual_source = req.source_language or detected_src or "en"
+
+        return schemas.TranslateResponse(
+            translated_text=translated,
+            source_language=actual_source,
+            target_language=req.target_language,
+            chapter_id=req.chapter_id,
+        )
+    except Exception as exc:
+        logger.error(f"AI translation failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"AI translation failed: {str(exc)}")
 
 
 # ==========================================
