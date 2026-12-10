@@ -8,6 +8,7 @@ abstract final class MockAppData {
   static const String defaultRegisterEmail = 'alex.morgan@example.com';
   static const String defaultRegisterPassword = 'ListenTogether88';
 
+  static const String defaultAdminUsername = 'lead.ops';
   static const String defaultAdminEmail = 'lead.ops@pagetovoice.internal';
   static const String defaultAdminPassword = 'HardwareTokenAdmin!9';
 

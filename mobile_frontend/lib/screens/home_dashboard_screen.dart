@@ -8,7 +8,7 @@ import '../utils/pdf_picker_helper.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/navigation_widgets.dart';
 
-/// Screen 5: Home Dashboard in clean empty state with frontend-only PDF selection.
+/// Screen 5: Home Dashboard in clean empty state with 13 formats & Choose PDF.
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({
     super.key,
@@ -155,9 +155,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           const SizedBox(height: AppSpacing.xl),
           _buildWelcomeRow(context),
           const SizedBox(height: AppSpacing.lg),
-          _buildImportHeroCard(context),
-          const SizedBox(height: AppSpacing.md),
-          const _SupportedFormatsCard(),
+          _buildImportFormatsCard(context),
           const SizedBox(height: AppSpacing.lg),
           _buildStatisticsRow(),
           const SizedBox(height: AppSpacing.xl),
@@ -226,12 +224,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  Widget _buildImportHeroCard(BuildContext context) {
+  Widget _buildImportFormatsCard(BuildContext context) {
     final palette = context.palette;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -250,76 +248,62 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.whiteOverlay,
-              borderRadius: BorderRadius.circular(AppRadii.md),
-            ),
-            child: const Icon(
-              Icons.note_add_outlined,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Turn Your Documents into Natural-Sounding Audiobooks',
-                  style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: MockAppData.supportedDocumentFormats.map((format) {
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0x1FFFFFFF),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(color: const Color(0x38FFFFFF)),
+                ),
+                child: Text(
+                  format,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
-                    height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Upload documents in 13 supported formats and transform your content into an intelligent listening experience with natural speech and smart chapters.',
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(
+            onPressed: _isOpeningPicker ? null : _handleChoosePdf,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primaryDark,
+              disabledBackgroundColor: const Color(0xFFE2E8F0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Choose PDF',
                   style: TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFFDCE6F2),
-                    height: 1.4,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: _isOpeningPicker ? null : _handleChoosePdf,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.primaryDark,
-                    disabledBackgroundColor: const Color(0xFFE2E8F0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Choose PDF',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(width: 6),
-                      Icon(Icons.arrow_forward_rounded, size: 15),
-                    ],
-                  ),
-                ),
+                SizedBox(width: 6),
+                Icon(Icons.arrow_forward_rounded, size: 15),
               ],
             ),
           ),
@@ -381,79 +365,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SupportedFormatsCard extends StatelessWidget {
-  const _SupportedFormatsCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return SurfaceCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      borderRadius: AppRadii.lg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.description_outlined,
-                    size: 16,
-                    color: palette.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Supported Document Formats',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SoftPillBadge(
-                label: '13 Formats',
-                fontSize: 10.5,
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: MockAppData.supportedDocumentFormats.map((format) {
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.tintedCard,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                  border: Border.all(color: palette.infoBorder),
-                ),
-                child: Text(
-                  format,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: palette.primary,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -15,6 +15,7 @@ class BooksLibraryScreen extends StatefulWidget {
 
 class _BooksLibraryScreenState extends State<BooksLibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   int _selectedFilterIndex = 0;
 
   static const List<({String label, IconData icon})> _filters = [
@@ -26,6 +27,7 @@ class _BooksLibraryScreenState extends State<BooksLibraryScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -45,25 +47,24 @@ class _BooksLibraryScreenState extends State<BooksLibraryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const UserBrandTopBar(subtitle: 'Library'),
+          UserBrandTopBar(
+            subtitle: 'Library',
+            onSearchTap: () => _searchFocusNode.requestFocus(),
+          ),
           const SizedBox(height: AppSpacing.xl),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'My Library',
-                style: textTheme.headlineSmall?.copyWith(fontSize: 22),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'All your audiobooks in one place',
-                style: textTheme.bodyMedium?.copyWith(fontSize: 13),
-              ),
-            ],
+          Text(
+            'My Library',
+            style: textTheme.headlineSmall?.copyWith(fontSize: 22),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'All your audiobooks in one place',
+            style: textTheme.bodyMedium?.copyWith(fontSize: 13),
           ),
           const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: _searchController,
+            focusNode: _searchFocusNode,
             onChanged: (_) => setState(() {}),
             style: TextStyle(
               fontSize: 14,

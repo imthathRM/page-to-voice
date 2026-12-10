@@ -8,18 +8,16 @@ import 'package:page_to_voice/theme/app_theme.dart';
 
 void main() {
   testWidgets(
-      'Auth navigation: Unified Login supports User/Admin, Create Account, and Forgot Password',
+      'Auth navigation: Single common Login supports Create Account, Forgot Password, and invalid check',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
     expect(find.text('Welcome Back'), findsOneWidget);
-    expect(find.text('Account Type'), findsOneWidget);
-    expect(find.text('User'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Account Type'), findsNothing);
+    expect(find.text('Admin Sign In'), findsNothing);
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
-    expect(find.text('Admin Sign In'), findsNothing);
 
     await tester.ensureVisible(find.text('Create Account'));
     await tester.tap(find.text('Create Account'));
@@ -39,6 +37,16 @@ void main() {
     await tester.tap(find.text('Back to Sign In'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome Back'), findsOneWidget);
+
+    // Invalid credentials stay on Login screen with an error message
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'unknown.user');
+    await tester.enterText(fields.at(1), 'wrong-password');
+    await tester.ensureVisible(find.text('Login'));
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid username or password.'), findsOneWidget);
+    expect(find.text('Welcome Back'), findsOneWidget);
   });
 
   testWidgets('User flow connects Screens 5, 7, 6, 8, and 9 with empty states',
@@ -53,7 +61,7 @@ void main() {
     expect(find.text('Hello, Welcome Back!'), findsOneWidget);
     expect(
       find.text('Turn Your Documents into Natural-Sounding Audiobooks'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Choose PDF'), findsOneWidget);
     expect(find.text('Select PDF Document'), findsNothing);
@@ -64,7 +72,7 @@ void main() {
     expect(find.text('No books yet'), findsOneWidget);
     expect(find.text('Upload a document to get started.'), findsOneWidget);
 
-    // Screen 5 -> Screen 7: My Library (no Choose PDF button)
+    // Screen 5 -> Screen 7: My Library (no Choose PDF or Import button)
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
     expect(find.text('My Library'), findsOneWidget);
@@ -133,13 +141,13 @@ void main() {
     expect(find.text('Welcome Back'), findsOneWidget);
   });
 
-  testWidgets('Admin flow connects unified Login to Screens 10, 11, and 12',
+  testWidgets('Admin credentials on common Login connect to Screens 10, 11, and 12',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PageToVoiceApp());
 
-    await tester.ensureVisible(find.text('Admin'));
-    await tester.tap(find.text('Admin'));
-    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), MockAppData.defaultAdminUsername);
+    await tester.enterText(fields.at(1), MockAppData.defaultAdminPassword);
 
     await tester.ensureVisible(find.text('Login'));
     await tester.tap(find.text('Login'));
