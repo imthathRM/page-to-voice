@@ -107,10 +107,9 @@ export function AccountScreen({
     <div className="screen-container">
       <div className="account-page-wrap">
         <header className="account-page-header">
-          <span className="detail-eyebrow">Profile &amp; Preferences</span>
-          <h1 className="account-page-title">Account &amp; Settings</h1>
+          <h1 className="account-page-title">Preferences &amp; Account Configuration</h1>
           <p className="account-page-subtitle">
-            View your active account details, choose your appearance theme, and manage your session.
+            Manage your appearance theme, active account profile, and session.
           </p>
         </header>
 
@@ -120,171 +119,148 @@ export function AccountScreen({
           </Alert>
         )}
 
-        {/* Account Overview Card */}
-        <section className="account-card" aria-label="Account Overview">
-          <div className="account-header">
-            <div className="account-user-info">
-              <div className="account-avatar" aria-hidden="true">
-                {userInitials}
-              </div>
-              <div className="account-user-meta">
-                <h2 className="account-display-name">
-                  {user.username || user.name || 'Account User'}
-                </h2>
-                <p className="account-display-email">{user.email}</p>
-              </div>
-            </div>
-
-            <div className="account-badge-cluster">
-              <span className="account-role-pill">
-                {user.role || 'user'}
-              </span>
-              <span className={`account-status-badge ${isPreview ? 'account-status-badge-preview' : ''}`}>
-                <span className="status-indicator" aria-hidden="true" />
-                <span>{isPreview ? 'Preview Mode' : (user.status || 'Active')}</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="account-details-list">
-            <div className="detail-item">
-              <span className="detail-label">Account Identifier</span>
-              <span className="detail-value">
-                {user.id !== null && user.id !== undefined ? `#${user.id}` : 'None'}
-              </span>
-            </div>
-            <div className="detail-item">
-              <span className="detail-label">Username</span>
-              <span className="detail-value">{user.username || user.name || 'N/A'}</span>
-            </div>
-            <div className="detail-item">
-              <span className="detail-label">Email Address</span>
-              <span className="detail-value">{user.email || 'N/A'}</span>
-            </div>
-            <div className="detail-item">
-              <span className="detail-label">Account Role</span>
-              <span className="detail-value detail-value-capitalize">
-                {user.role || 'user'}
-              </span>
-            </div>
-            <div className="detail-item">
-              <span className="detail-label">Session Type</span>
-              <span className="detail-value">
-                {isPreview ? 'Local Simulation' : 'Authenticated JWT Session'}
-              </span>
-            </div>
-            <div className="detail-item">
-              <span className="detail-label">Backend Service</span>
-              <span className="detail-value">{backendBaseUrl}</span>
-            </div>
-            {user.createdAt && (
-              <div className="detail-item">
-                <span className="detail-label">Member Since</span>
-                <span className="detail-value">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="contract-note-box">
-            <div className="contract-note-title">
-              <svg
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-              <span>Backend Integration Status</span>
-            </div>
-            <p className="contract-note-text">
-              {`Connected to Page to Voice FastAPI service at ${backendBaseUrl}. Authenticated via JWT Bearer token.`}
-            </p>
-          </div>
-        </section>
-
-        {/* Appearance Settings Card */}
-        <section className="account-card" aria-label="Appearance Settings">
-          <div className="settings-section-header">
-            <div>
-              <h2 className="settings-section-title">Appearance</h2>
-              <p className="settings-section-subtitle">
-                Choose your preferred display theme. Syncs automatically with the navigation bar switcher.
-              </p>
-            </div>
-            <span className="theme-active-pill">
-              Active: {theme === 'dark' ? 'Dark' : 'Light'}
-            </span>
-          </div>
-
-          <div className="theme-cards-grid" role="radiogroup" aria-label="Theme preference">
-            {THEME_MODES.map((option) => {
-              const isSelected = themePreference === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  className={`theme-choice-card ${isSelected ? 'selected' : ''}`}
-                  onClick={() => setTheme(option.id)}
-                >
-                  <div className="theme-choice-top">
-                    <span className={`theme-swatch theme-swatch-${option.id}`} aria-hidden="true">
-                      <span className="theme-swatch-bar" />
-                    </span>
-                    <span className="theme-choice-check" aria-hidden="true">
-                      {isSelected && (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      )}
-                    </span>
+        <div className="settings-two-col-grid">
+          <div className="settings-col">
+            {/* Appearance Settings Card (Figma Segmented Toggle) */}
+            <section className="account-card" aria-label="Appearance Settings">
+              <div className="settings-section-header">
+                <div className="settings-title-with-icon">
+                  <span className="settings-icon-badge" aria-hidden="true">
+                    <ThemeModeIcon mode={theme} />
+                  </span>
+                  <div>
+                    <h2 className="settings-section-title">Appearance</h2>
+                    <p className="settings-section-subtitle">
+                      Active: {theme === 'dark' ? 'Dark' : 'Light'}
+                    </p>
                   </div>
+                </div>
+              </div>
 
-                  <div className="theme-choice-body">
-                    <div className="theme-choice-title-row">
+              <div className="theme-segmented-track" role="radiogroup" aria-label="Theme preference">
+                {THEME_MODES.map((option) => {
+                  const isSelected = themePreference === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`theme-segmented-btn ${isSelected ? 'selected' : ''}`}
+                      onClick={() => setTheme(option.id)}
+                    >
                       <ThemeModeIcon mode={option.id} />
-                      <span className="theme-choice-title">{option.title}</span>
-                    </div>
-                    <p className="theme-choice-desc">{option.description}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                      <span>{option.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-        {/* Session Actions Card */}
-        <section className="account-card account-session-card" aria-label="Session Actions">
-          <div className="account-session-info">
-            <h2 className="settings-section-title">Session Management</h2>
-            <p className="settings-section-subtitle">
-              Sign out of your Page to Voice account on this browser. You can sign back in anytime.
-            </p>
+            {/* Account Overview Card */}
+            <section className="account-card" aria-label="Account Overview">
+              <div className="account-header">
+                <div className="account-user-info">
+                  <div className="account-avatar" aria-hidden="true">
+                    {userInitials}
+                  </div>
+                  <div className="account-user-meta">
+                    <h2 className="account-display-name">
+                      {user.username || user.name || 'Account User'}
+                    </h2>
+                    <p className="account-display-email">{user.email}</p>
+                  </div>
+                </div>
+
+                <div className="account-badge-cluster">
+                  <span className="account-role-pill">
+                    {user.role || 'user'}
+                  </span>
+                  <span className={`account-status-badge ${isPreview ? 'account-status-badge-preview' : ''}`}>
+                    <span className="status-indicator" aria-hidden="true" />
+                    <span>{isPreview ? 'Preview Mode' : (user.status || 'Active')}</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="account-details-list">
+                <div className="detail-item">
+                  <span className="detail-label">Account Identifier</span>
+                  <span className="detail-value">
+                    {user.id !== null && user.id !== undefined ? `#${user.id}` : 'None'}
+                  </span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Username</span>
+                  <span className="detail-value">{user.username || user.name || 'N/A'}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Email Address</span>
+                  <span className="detail-value">{user.email || 'N/A'}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Account Role</span>
+                  <span className="detail-value detail-value-capitalize">
+                    {user.role || 'user'}
+                  </span>
+                </div>
+                {user.createdAt && (
+                  <div className="detail-item">
+                    <span className="detail-label">Member Since</span>
+                    <span className="detail-value">
+                      {new Date(user.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
-          <Button
-            variant="danger"
-            onClick={() => setIsLogoutModalOpen(true)}
-            disabled={isLoading}
-            className="account-logout-btn"
-          >
-            <span className="btn-content-inline">
+
+          <div className="settings-col">
+            {/* App & Backend Info Card (Figma right column) */}
+            <section className="account-card" aria-label="Application Information">
+              <div className="settings-app-header">
+                <span className="settings-app-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 className="settings-section-title">Page to Voice</h2>
+                  <p className="settings-section-subtitle">
+                    {isPreview ? 'Local Simulation' : 'Authenticated JWT Session'}
+                  </p>
+                </div>
+                <span className="account-status-badge">Connected</span>
+              </div>
+
+              <div className="contract-note-box">
+                <div className="contract-note-title">
+                  <span>Backend Integration Status</span>
+                </div>
+                <p className="contract-note-text">
+                  {`Connected to Page to Voice FastAPI service at ${backendBaseUrl}.`}
+                </p>
+              </div>
+            </section>
+
+            {/* Sign Out Button (Figma Soft-Red Full-Width Action) */}
+            <button
+              type="button"
+              className="settings-signout-banner-btn"
+              onClick={() => setIsLogoutModalOpen(true)}
+              disabled={isLoading}
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
               <span>Sign Out</span>
-            </span>
-          </Button>
-        </section>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Logout Confirmation Modal */}

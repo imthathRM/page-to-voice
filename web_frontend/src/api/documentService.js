@@ -163,8 +163,9 @@ export const documentService = {
   /**
    * Returns stream URL for real-time instant playback
    */
-  getChapterStreamUrl(chapterId) {
-    return resolveMediaUrl(`/api/chapters/${chapterId}/stream`);
+  getChapterStreamUrl(chapterId, language) {
+    const query = language ? `?language=${encodeURIComponent(language)}` : '';
+    return resolveMediaUrl(`/api/chapters/${chapterId}/stream${query}`);
   },
 };
 

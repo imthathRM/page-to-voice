@@ -6,7 +6,7 @@ import Modal from '../common/Modal/Modal';
 import documentService from '../../api/documentService';
 import './Screens.css';
 
-export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSyncPlaylist }) {
+export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSyncPlaylist, searchQuery = '' }) {
   const [doc, setDoc] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -214,6 +214,12 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSy
           autoPlayPendingRef.current = false;
           setSuccessMsg('Audiobook generation completed! All chapters are ready to listen.');
           stopPolling();
+          documentService
+            .getDocument(documentId)
+            .then((freshDoc) => {
+              if (!pollState.cancelled) setDoc(freshDoc);
+            })
+            .catch(() => {});
         } else if (progressData.status === 'failed') {
           setIsGeneratingAudiobook(false);
           autoPlayPendingRef.current = false;
@@ -492,7 +498,8 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSy
       // non-fatal
     }
     const currentIndex = doc.chapters.findIndex((c) => c.id === chap.id);
-    const streamUrl = documentService.getChapterStreamUrl(chap.id);
+    const chapterLang = chapterLanguages[chap.id];
+    const streamUrl = documentService.getChapterStreamUrl(chap.id, chapterLang);
     onPlayAudio({
       documentId: doc.id,
       title: chap.title,
@@ -563,19 +570,28 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSy
   const completedCount = doc.chapters?.filter((c) => c.audio_file_url).length || 0;
   const totalCount = doc.chapters?.length || 0;
   const overallPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const chapterQuery = searchQuery.trim().toLowerCase();
+  const visibleChapters = (doc.chapters || []).filter((c) => {
+    if (!chapterQuery) return true;
+    return (
+      (c.title || '').toLowerCase().includes(chapterQuery) ||
+      (c.processed_text || '').toLowerCase().includes(chapterQuery) ||
+      (c.original_text || '').toLowerCase().includes(chapterQuery)
+    );
+  });
 
   return (
     <div className="screen-container">
       <div className="detail-view-wrap">
         {/* Navigation Breadcrumb */}
         <div className="detail-topbar">
-          <Button variant="outline" size="sm" onClick={() => onNavigate('dashboard')}>
+          <Button variant="outline" size="sm" onClick={() => onNavigate('dashboard', { view: 'library' })}>
             <span className="btn-content-inline">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />
               </svg>
-              <span>Back to Dashboard</span>
+              <span>Library / Book Details</span>
             </span>
           </Button>
           <div className="doc-badge-group">
@@ -602,179 +618,159 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSy
           </Alert>
         )}
 
-        {/* Document Header Card */}
-        <section className="detail-view-header" aria-label="Document Overview">
-          <div className="detail-header-top">
-            <div className="detail-header-info">
-              <span className="detail-eyebrow">Document Details</span>
-              <h1 className="detail-doc-title">{doc.title}</h1>
-
-              <div className="detail-meta-list">
-                <span className="detail-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                    <line x1="16" y1="2" x2="16" y2="6" />
-                    <line x1="8" y1="2" x2="8" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  <span>Uploaded {new Date(doc.created_at).toLocaleDateString()}</span>
-                </span>
-                <span className="detail-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <line x1="8" y1="6" x2="21" y2="6" />
-                    <line x1="8" y1="12" x2="21" y2="12" />
-                    <line x1="8" y1="18" x2="21" y2="18" />
-                    <line x1="3" y1="6" x2="3.01" y2="6" />
-                    <line x1="3" y1="12" x2="3.01" y2="12" />
-                    <line x1="3" y1="18" x2="3.01" y2="18" />
-                  </svg>
-                  <span>{totalCount} {totalCount === 1 ? 'Chapter' : 'Chapters'}</span>
-                </span>
-                <span className="detail-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                  <span>Language: <strong>{doc.source_language?.toUpperCase() || 'EN'}</strong></span>
-                </span>
-                <span className="detail-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  </svg>
-                  <span>Audio: <strong>{completedCount} / {totalCount} ready</strong></span>
-                </span>
-                {processInfo?.document_format && (
-                  <span className="detail-meta-item">
-                    <span>Type: <strong>{processInfo.document_format}</strong></span>
-                  </span>
-                )}
-                {processInfo?.metadata?.author && (
-                  <span className="detail-meta-item">
-                    <span>Author: <strong>{processInfo.metadata.author}</strong></span>
-                  </span>
-                )}
-                {processInfo?.metadata?.page_count && (
-                  <span className="detail-meta-item">
-                    <span>Pages: <strong>{processInfo.metadata.page_count}</strong></span>
-                  </span>
-                )}
-              </div>
+        {/* Two-Column Figma Book Details Layout */}
+        <div className="detail-two-col-layout">
+          {/* Left Book Summary Card */}
+          <aside className="detail-summary-card" aria-label="Document Overview">
+            <div className="detail-cover-box" aria-hidden="true">
+              <span className="detail-cover-ext">{doc.file_type?.toUpperCase()}</span>
+              <span className="detail-cover-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+              </span>
             </div>
 
-            <div className="detail-header-actions">
+            <h1 className="detail-doc-title">{doc.title}</h1>
+
+            <div className="detail-meta-list detail-meta-list-stacked">
+              <span className="detail-meta-item">
+                <span>Uploaded {new Date(doc.created_at).toLocaleDateString()}</span>
+              </span>
+              <span className="detail-meta-item">
+                <span>{totalCount} {totalCount === 1 ? 'Chapter' : 'Chapters'} &bull; Language: <strong>{doc.source_language?.toUpperCase() || 'EN'}</strong></span>
+              </span>
+              {processInfo?.document_format && (
+                <span className="detail-meta-item">
+                  <span>Type: <strong>{processInfo.document_format}</strong></span>
+                </span>
+              )}
+              {processInfo?.metadata?.author && (
+                <span className="detail-meta-item">
+                  <span>Author: <strong>{processInfo.metadata.author}</strong></span>
+                </span>
+              )}
+              {processInfo?.metadata?.page_count && (
+                <span className="detail-meta-item">
+                  <span>Pages: <strong>{processInfo.metadata.page_count}</strong></span>
+                </span>
+              )}
+            </div>
+
+            <div className="detail-format-pill-row">
+              <span className="studio-pill-soft">
+                {doc.mode === 'book' ? 'Full Audiobook' : 'Document Audio'}
+              </span>
+            </div>
+
+            {totalCount > 0 && (
+              <div className="detail-audio-summary-bar">
+                <div className="detail-audio-summary-labels">
+                  <span>{overallPercent}% Completed</span>
+                  <span>{completedCount} of {totalCount} ready</span>
+                </div>
+                <div className="progress-bar-bg">
+                  <div className="progress-bar-fill" style={{ width: `${overallPercent}%` }} />
+                </div>
+              </div>
+            )}
+
+            <div className="detail-sidebar-actions">
+              {totalCount > 0 && (
+                <Button
+                  variant="primary"
+                  fullWidth
+                  onClick={() => setVoiceModalOpen(true)}
+                  loading={isStartingAudiobook || isGeneratingAudiobook}
+                  disabled={isStartingAudiobook || isGeneratingAudiobook || totalCount === 0}
+                >
+                  {completedCount === totalCount ? 'Regenerate Full Audiobook' : 'Generate Full Audiobook'}
+                </Button>
+              )}
+
               <Button
                 variant="outline"
+                fullWidth
                 onClick={handleProcessDocument}
                 loading={isProcessing}
                 disabled={isProcessing || isStartingAudiobook || isGeneratingAudiobook}
               >
                 {totalCount > 0 ? 'Re-Detect Chapters' : 'Detect Chapters'}
               </Button>
+            </div>
+          </aside>
 
-              {totalCount > 0 && (
-                <Button
-                  variant="primary"
-                  onClick={() => setVoiceModalOpen(true)}
-                  loading={isStartingAudiobook || isGeneratingAudiobook}
-                  disabled={isStartingAudiobook || isGeneratingAudiobook || totalCount === 0}
-                >
-                  <span className="btn-content-inline">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
-                    </svg>
+          {/* Right Chapters Card */}
+          <div className="detail-chapters-column">
+            {/* Live Audiobook Generation Banner */}
+            {(isGeneratingAudiobook || (audiobookProgress && audiobookProgress.status === 'processing')) && (
+              <div className="audiobook-banner" role="status" aria-live="polite">
+                <div className="audiobook-banner-header">
+                  <div className="audiobook-banner-title">
+                    <span className="pulse-indicator" aria-hidden="true" />
                     <span>
-                      {completedCount === totalCount ? 'Regenerate Full Audiobook' : 'Generate Full Audiobook'}
+                      Synthesizing Audiobook (Chapter 1 Priority)
                     </span>
+                  </div>
+                  <span className="audiobook-banner-count">
+                    {audiobookProgress?.completed_chapters ?? completedCount} of {totalCount} Chapters Complete ({audiobookProgress?.overall_progress_percent ?? overallPercent}%)
                   </span>
-                </Button>
-              )}
-            </div>
-          </div>
+                </div>
 
-          {totalCount > 0 && (
-            <div className="detail-audio-summary-bar">
-              <div className="detail-audio-summary-labels">
-                <span>Audiobook Readiness</span>
-                <span>{overallPercent}% ({completedCount} of {totalCount} chapters)</span>
+                <div className="progress-bar-bg progress-bar-lg">
+                  <div
+                    className="progress-bar-fill"
+                    style={{ width: `${audiobookProgress?.overall_progress_percent ?? overallPercent}%` }}
+                  />
+                </div>
+
+                <div className="audiobook-banner-footer">
+                  <span>
+                    First chapter is prioritized so you can listen while remaining chapters generate in the background.
+                  </span>
+                  <span>Provider: <strong>{voiceProvider.toUpperCase()}</strong></span>
+                </div>
               </div>
-              <div className="progress-bar-bg">
-                <div className="progress-bar-fill" style={{ width: `${overallPercent}%` }} />
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* Live Audiobook Generation Banner */}
-        {(isGeneratingAudiobook || (audiobookProgress && audiobookProgress.status === 'processing')) && (
-          <div className="audiobook-banner" role="status" aria-live="polite">
-            <div className="audiobook-banner-header">
-              <div className="audiobook-banner-title">
-                <span className="pulse-indicator" aria-hidden="true" />
-                <span>
-                  Synthesizing Audiobook with Microsoft Azure AI Speech (Chapter 1 Priority)
-                </span>
-              </div>
-              <span className="audiobook-banner-count">
-                {audiobookProgress?.completed_chapters ?? completedCount} of {totalCount} Chapters Complete ({audiobookProgress?.overall_progress_percent ?? overallPercent}%)
-              </span>
-            </div>
-
-            <div className="progress-bar-bg progress-bar-lg">
-              <div
-                className="progress-bar-fill"
-                style={{ width: `${audiobookProgress?.overall_progress_percent ?? overallPercent}%` }}
-              />
-            </div>
-
-            <div className="audiobook-banner-footer">
-              <span>
-                First chapter is prioritized so you can listen while remaining chapters generate in the background.
-              </span>
-              <span>Provider: <strong>{voiceProvider.toUpperCase()}</strong></span>
-            </div>
-          </div>
-        )}
-
-        {/* Chapters Section */}
-        <section className="chapters-section" aria-label="Document Chapters">
-          <div className="section-header">
-            <div className="section-title-group">
-              <h2 className="section-title">Chapters</h2>
-              <span className="section-count-badge">{totalCount}</span>
-            </div>
-            {totalCount === 0 && !isProcessing && (
-              <span className="detail-empty-hint">
-                Click &apos;Detect Chapters&apos; to extract document text.
-              </span>
             )}
-          </div>
 
-          {totalCount === 0 ? (
-            <div className="empty-state-card">
-              <div className="empty-state-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="8" y1="6" x2="21" y2="6" />
-                  <line x1="8" y1="12" x2="21" y2="12" />
-                  <line x1="8" y1="18" x2="21" y2="18" />
-                  <line x1="3" y1="6" x2="3.01" y2="6" />
-                  <line x1="3" y1="12" x2="3.01" y2="12" />
-                  <line x1="3" y1="18" x2="3.01" y2="18" />
-                </svg>
+            {/* Chapters Section */}
+            <section className="chapters-section studio-card" aria-label="Document Chapters">
+              <div className="section-header">
+                <div className="section-title-group">
+                  <h2 className="section-title">Chapters ({totalCount})</h2>
+                  <span className="studio-pill-soft">{completedCount} / {totalCount} Audio</span>
+                </div>
+                {totalCount === 0 && !isProcessing && (
+                  <span className="detail-empty-hint">
+                    Click &apos;Detect Chapters&apos; to extract document text.
+                  </span>
+                )}
               </div>
-              <h3 className="empty-state-title">No chapters extracted yet</h3>
-              <p className="empty-state-description">
-                This document has not been parsed into chapters yet. Extract text to review chapters and generate narration.
-              </p>
-              <Button variant="primary" onClick={handleProcessDocument} loading={isProcessing}>
-                Start Text Extraction
-              </Button>
-            </div>
-          ) : (
-            <div className="chapters-list">
-              {doc.chapters.map((chap) => {
+
+              {totalCount === 0 ? (
+                <div className="empty-state-card">
+                  <div className="empty-state-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="8" y1="6" x2="21" y2="6" />
+                      <line x1="8" y1="12" x2="21" y2="12" />
+                      <line x1="8" y1="18" x2="21" y2="18" />
+                      <line x1="3" y1="6" x2="3.01" y2="6" />
+                      <line x1="3" y1="12" x2="3.01" y2="12" />
+                      <line x1="3" y1="18" x2="3.01" y2="18" />
+                    </svg>
+                  </div>
+                  <h3 className="empty-state-title">No chapters extracted yet</h3>
+                  <p className="empty-state-description">
+                    This document has not been parsed into chapters yet. Extract text to review chapters and generate narration.
+                  </p>
+                  <Button variant="primary" onClick={handleProcessDocument} loading={isProcessing}>
+                    Start Text Extraction
+                  </Button>
+                </div>
+              ) : (
+                <div className="chapters-list">
+                  {visibleChapters.map((chap) => {
                 const currentMode = viewModes[chap.id] || 'processed';
                 const displayText =
                   currentMode === 'original' ? chap.original_text : (chap.processed_text || chap.original_text);
@@ -972,6 +968,8 @@ export function DocumentDetailScreen({ documentId, onNavigate, onPlayAudio, onSy
             </div>
           )}
         </section>
+          </div>
+        </div>
       </div>
 
       {/* Voice Selection & Audiobook Launch Modal */}

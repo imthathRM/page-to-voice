@@ -256,7 +256,7 @@ def read_current_user(current_user: models.User = Depends(get_current_user)):
 def get_document_status(doc: models.Document) -> str:
     """Helper to derive processing status for a document."""
     if doc.processing_jobs:
-        latest_job = sorted(doc.processing_jobs, key=lambda j: j.created_at, reverse=True)[0]
+        latest_job = sorted(doc.processing_jobs, key=lambda j: (j.created_at, j.id), reverse=True)[0]
         return latest_job.status.value if hasattr(latest_job.status, "value") else str(latest_job.status)
     return "uploaded"
 
@@ -416,7 +416,7 @@ def get_document(
     status_val = get_document_status(doc)
     latest_error = None
     if doc.processing_jobs:
-        latest_job = sorted(doc.processing_jobs, key=lambda j: j.created_at, reverse=True)[0]
+        latest_job = sorted(doc.processing_jobs, key=lambda j: (j.created_at, j.id), reverse=True)[0]
         latest_error = latest_job.error_message
 
     chapters_resp = [
@@ -977,14 +977,15 @@ def get_audiobook_progress_endpoint(
         if c.id in doc_tracker:
             c_status = doc_tracker[c.id]["status"]
             c_error = doc_tracker[c.id].get("error")
-
-        if c.audio_file_url:
+            if c_status == "completed":
+                completed_count += 1
+            elif c_status in ("processing", "pending"):
+                has_processing = True
+            elif c_status == "failed":
+                has_failed = True
+        elif c.audio_file_url:
             c_status = "completed"
             completed_count += 1
-        elif c_status == "processing":
-            has_processing = True
-        elif c_status == "failed":
-            has_failed = True
 
         chapter_items.append(
             schemas.AudiobookChapterProgress(
@@ -1170,6 +1171,7 @@ def prioritize_chapter_endpoint(
 )
 def stream_chapter_audio_endpoint(
     chapter_id: int,
+    language: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -1181,10 +1183,11 @@ def stream_chapter_audio_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
 
     doc = db.query(models.Document).filter(models.Document.id == chap.document_id).first()
-    lang = doc.source_language if doc else "en"
+    doc_lang = doc.source_language if doc else "en"
+    lang = language or doc_lang
 
-    # If file is already generated and present on disk, stream directly
-    if chap.audio_file_url:
+    # If file is already generated and present on disk (and matches requested language), stream directly
+    if chap.audio_file_url and (not language or language == doc_lang):
         filename = Path(chap.audio_file_url).name
         filepath = get_audio_filepath(filename)
         if filepath.exists() and filepath.is_file():
