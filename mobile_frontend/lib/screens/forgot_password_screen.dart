@@ -36,6 +36,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       child: Column(
@@ -47,12 +48,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               CircularBackButton(
                 onPressed: () => Navigator.of(context).pop(),
               ),
-              const SoftPillBadge(
+              SoftPillBadge(
                 icon: Icons.graphic_eq_rounded,
                 label: 'Page to Voice',
-                backgroundColor: AppColors.surface,
-                borderColor: AppColors.border,
-                foregroundColor: AppColors.textPrimary,
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+                foregroundColor: palette.textPrimary,
               ),
             ],
           ),
@@ -64,21 +65,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 width: 78,
                 height: 78,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: palette.surface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primarySoft, width: 6),
-                  boxShadow: const [
+                  border: Border.all(color: palette.primarySoft, width: 6),
+                  boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryShadow,
+                      color: palette.primaryShadow,
                       blurRadius: 20,
-                      offset: Offset(0, 6),
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.apps_rounded,
                   size: 32,
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
               ),
               Positioned(
@@ -88,9 +89,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: 28,
                   height: 28,
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
+                    color: palette.primaryButton,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.surface, width: 2),
+                    border: Border.all(color: palette.surface, width: 2),
                   ),
                   child: const Icon(
                     Icons.mail_outline_rounded,
@@ -126,20 +127,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(
                             Icons.alternate_email_rounded,
                             size: 15,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Text(
                             'Registered Email',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ),
                           ),
                         ],
@@ -155,12 +156,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: palette.textPrimary,
+                    ),
+                    decoration: InputDecoration(
                       hintText: 'name@example.com',
                       prefixIcon: Icon(
                         Icons.mail_outline_rounded,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                     validator: (value) {
@@ -175,12 +181,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 1),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
                         child: Icon(
                           Icons.verified_user_outlined,
                           size: 15,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -189,7 +195,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           'We protect your library highlights and reading progress.',
                           style: textTheme.bodySmall?.copyWith(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ),
                         ),
                       ),
@@ -221,12 +227,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: AppColors.infoSoft,
+                    color: palette.infoSoft,
                     borderRadius: BorderRadius.circular(AppRadii.sm),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.primary,
+                    color: palette.primary,
                     size: 22,
                   ),
                 ),
@@ -255,17 +261,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: AppSpacing.xl),
           TextButton.icon(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_rounded,
               size: 17,
-              color: AppColors.primary,
+              color: palette.primary,
             ),
-            label: const Text(
+            label: Text(
               'Back to Sign In',
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: palette.primary,
               ),
             ),
           ),
@@ -278,18 +284,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
               );
             },
-            child: const Text.rich(
+            child: Text.rich(
               TextSpan(
                 text: 'Need urgent help? ',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
                 children: [
                   TextSpan(
                     text: 'Contact Reader Support',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: palette.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

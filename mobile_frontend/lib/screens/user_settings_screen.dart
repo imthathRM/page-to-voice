@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../routes.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_controller.dart';
 import '../widgets/app_brand_logo.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/navigation_widgets.dart';
@@ -15,7 +16,7 @@ class UserSettingsScreen extends StatefulWidget {
 }
 
 class _UserSettingsScreenState extends State<UserSettingsScreen> {
-  bool _isDarkMode = false;
+  bool _fallbackDarkMode = false;
   String _defaultSpeed = '1.0x';
   bool _followVoice = true;
   bool _continuousPlayback = true;
@@ -29,6 +30,9 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
+    final themeController = ThemeControllerScope.maybeOf(context);
+    final isDarkMode = themeController?.isDarkMode ?? _fallbackDarkMode;
 
     return ResponsiveMobileScaffold(
       padding: const EdgeInsets.fromLTRB(
@@ -67,9 +71,9 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
+                  color: palette.primarySoft,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
-                  border: Border.all(color: AppColors.primarySoftBorder),
+                  border: Border.all(color: palette.primarySoftBorder),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -77,8 +81,8 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                     Container(
                       width: 22,
                       height: 22,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: BoxDecoration(
+                        color: palette.primaryButton,
                         shape: BoxShape.circle,
                       ),
                       child: const Center(
@@ -93,12 +97,12 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       'Standard',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
                     ),
                   ],
@@ -119,15 +123,17 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 ThemeModeSegmentedToggle(
-                  isDarkMode: _isDarkMode,
+                  isDarkMode: isDarkMode,
                   onChanged: (dark) {
-                    setState(() {
-                      _isDarkMode = dark;
-                    });
+                    if (themeController != null) {
+                      themeController.setDarkMode(dark);
+                    } else {
+                      setState(() {
+                        _fallbackDarkMode = dark;
+                      });
+                    }
                     _showFeedback(
-                      dark
-                          ? 'Dark Mode selected (frontend toggle preview).'
-                          : 'Light Mode selected.',
+                      dark ? 'Dark Mode enabled.' : 'Light Mode enabled.',
                     );
                   },
                 ),
@@ -149,12 +155,12 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Default Playback Speed',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     SoftPillBadge(
@@ -176,9 +182,9 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                     });
                   },
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Divider(height: 1, color: AppColors.divider),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(height: 1, color: palette.divider),
                 ),
                 _SettingsToggleRow(
                   title: 'Follow Voice',
@@ -223,7 +229,7 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -232,57 +238,57 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: palette.textPrimary,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'Offline voice syntheses & cached chapters',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textMuted,
+                                  color: palette.textMuted,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SoftPillBadge(
+                        SoftPillBadge(
                           label: '0 MB used',
-                          backgroundColor: AppColors.infoSoft,
-                          borderColor: AppColors.infoBorder,
-                          foregroundColor: AppColors.primary,
+                          backgroundColor: palette.infoSoft,
+                          borderColor: palette.infoBorder,
+                          foregroundColor: palette.primary,
                           fontSize: 11,
-                          padding: EdgeInsets.symmetric(
+                          padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 4,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                           size: 20,
                         ),
                       ],
                     ),
                   ),
                 ),
-                const Divider(height: 16, color: AppColors.divider),
+                Divider(height: 16, color: palette.divider),
                 InkWell(
                   onTap: () => _showFeedback(
                     'Listening history is already empty (frontend only).',
                   ),
                   borderRadius: BorderRadius.circular(AppRadii.md),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
                         Icon(
                           Icons.delete_outline_rounded,
                           size: 20,
-                          color: AppColors.danger,
+                          color: palette.danger,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,15 +298,15 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.danger,
+                                  color: palette.danger,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'Reset playback positions and recents',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textMuted,
+                                  color: palette.textMuted,
                                 ),
                               ),
                             ],
@@ -309,7 +315,7 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                         Icon(
                           Icons.warning_amber_rounded,
                           size: 19,
-                          color: AppColors.danger,
+                          color: palette.danger,
                         ),
                       ],
                     ),
@@ -325,10 +331,10 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    AppBrandLogo(size: 36),
-                    SizedBox(width: 10),
+                    const AppBrandLogo(size: 36),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,20 +344,20 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: palette.textPrimary,
                             ),
                           ),
                           Text(
                             'v2.4.0 (Build 384)',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textMuted,
+                              color: palette.textMuted,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SoftPillBadge(
+                    const SoftPillBadge(
                       label: 'Up to date',
                       fontSize: 11,
                       padding: EdgeInsets.symmetric(
@@ -362,11 +368,11 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                const Text(
-                  'An intelligent platform for turning PDF documents into full or summarized audiobooks with synchronized natural speech.',
+                Text(
+                  'An intelligent platform for turning documents into full or summarized audiobooks with synchronized natural speech.',
                   style: TextStyle(
                     fontSize: 12.2,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                     height: 1.45,
                   ),
                 ),
@@ -379,13 +385,13 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                       onTap: () =>
                           _showFeedback('Privacy Policy placeholder.'),
                     ),
-                    const Text('•', style: TextStyle(color: AppColors.textMuted)),
+                    Text('•', style: TextStyle(color: palette.textMuted)),
                     _PolicyLink(
                       label: 'Terms of Service',
                       onTap: () =>
                           _showFeedback('Terms of Service placeholder.'),
                     ),
-                    const Text('•', style: TextStyle(color: AppColors.textMuted)),
+                    Text('•', style: TextStyle(color: palette.textMuted)),
                     _PolicyLink(
                       label: 'Licenses',
                       onTap: () => _showFeedback('Licenses placeholder.'),
@@ -406,9 +412,9 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                 );
               },
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.dangerSoft,
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.dangerBorder),
+                backgroundColor: palette.dangerSoft,
+                foregroundColor: palette.danger,
+                side: BorderSide(color: palette.dangerBorder),
                 minimumSize: const Size(double.infinity, 48),
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),
@@ -432,9 +438,11 @@ class _SectionCardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.primary),
+        Icon(icon, size: 18, color: palette.primary),
         const SizedBox(width: 8),
         Text(
           title,
@@ -463,6 +471,8 @@ class _SettingsToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Row(
       children: [
         Expanded(
@@ -471,18 +481,18 @@ class _SettingsToggleRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: palette.textMuted,
                 ),
               ),
             ],
@@ -509,10 +519,10 @@ class _PolicyLink extends StatelessWidget {
       onTap: onTap,
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.primary,
+          color: context.palette.primary,
         ),
       ),
     );

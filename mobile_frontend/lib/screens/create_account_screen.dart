@@ -29,7 +29,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     text: MockAppData.defaultRegisterPassword,
   );
 
-  bool _obscurePassword = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -77,6 +77,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       child: Column(
@@ -144,33 +145,33 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     keyboardType: TextInputType.emailAddress,
                     onChanged: (_) => setState(() {}),
                     rightLabelWidget: _isEmailValid
-                        ? const Row(
+                        ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.check_circle_outline_rounded,
                                 size: 13,
-                                color: AppColors.primary,
+                                color: palette.primary,
                               ),
-                              SizedBox(width: 4),
+                              const SizedBox(width: 4),
                               Text(
                                 'Valid address',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.primary,
+                                  color: palette.primary,
                                 ),
                               ),
                             ],
                           )
                         : null,
                     suffixWidget: _isEmailValid
-                        ? const Padding(
-                            padding: EdgeInsets.only(right: 12),
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 12),
                             child: Icon(
                               Icons.check_circle_rounded,
                               size: 20,
-                              color: AppColors.primary,
+                              color: palette.primary,
                             ),
                           )
                         : null,
@@ -205,7 +206,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                     validator: (value) {
@@ -225,12 +226,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     textInputAction: TextInputAction.done,
                     onChanged: (_) => setState(() {}),
                     suffixWidget: _passwordsMatch
-                        ? const Padding(
-                            padding: EdgeInsets.only(right: 12),
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 12),
                             child: Icon(
                               Icons.check_circle_rounded,
                               size: 20,
-                              color: AppColors.primary,
+                              color: palette.primary,
                             ),
                           )
                         : null,
@@ -261,37 +262,37 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  const SoftCalloutBox(
+                  SoftCalloutBox(
                     icon: Icons.graphic_eq_rounded,
-                    backgroundColor: AppColors.tintedCard,
-                    borderColor: AppColors.primarySoftBorder,
+                    backgroundColor: palette.tintedCard,
+                    borderColor: palette.primarySoftBorder,
                     child: Text.rich(
                       TextSpan(
                         text: 'By creating an account, you agree to our ',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                           height: 1.4,
                         ),
                         children: [
                           TextSpan(
                             text: 'Terms of Service',
                             style: TextStyle(
-                              color: AppColors.primary,
+                              color: palette.primary,
                               fontWeight: FontWeight.w600,
                               decoration: TextDecoration.underline,
                             ),
                           ),
-                          TextSpan(text: ' & '),
+                          const TextSpan(text: ' & '),
                           TextSpan(
                             text: 'Audio Privacy Guidelines',
                             style: TextStyle(
-                              color: AppColors.primary,
+                              color: palette.primary,
                               fontWeight: FontWeight.w600,
                               decoration: TextDecoration.underline,
                             ),
                           ),
-                          TextSpan(text: '.'),
+                          const TextSpan(text: '.'),
                         ],
                       ),
                     ),
@@ -315,7 +316,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           const SizedBox(height: AppSpacing.xl),
           Row(
             children: [
-              const Expanded(child: Divider(color: AppColors.divider)),
+              Expanded(child: Divider(color: palette.divider)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -323,7 +324,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   style: textTheme.bodySmall?.copyWith(fontSize: 12.5),
                 ),
               ),
-              const Expanded(child: Divider(color: AppColors.divider)),
+              Expanded(child: Divider(color: palette.divider)),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -348,10 +349,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 child: SocialAuthButton(
                   label: 'Apple',
                   onPressed: () => _showPlaceholderSocialNotice('Apple'),
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.apple,
                     size: 20,
-                    color: AppColors.textPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
               ),
@@ -368,12 +369,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
-                child: const Text(
+                child: Text(
                   'Sign In',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: palette.primary,
                   ),
                 ),
               ),

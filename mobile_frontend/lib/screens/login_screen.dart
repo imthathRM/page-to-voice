@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_brand_logo.dart';
 import '../widgets/auth_widgets.dart';
 
-/// Screen 1: User Login matching the Figma reference.
+/// Screen 1: Single Common Login for both Users and Administrators.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,32 +16,74 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController(
-    text: MockAppData.defaultLoginEmail,
+  final TextEditingController _usernameController = TextEditingController(
+    text: MockAppData.defaultLoginUsername,
   );
   final TextEditingController _passwordController = TextEditingController(
     text: MockAppData.defaultLoginPassword,
   );
 
-  bool _obscurePassword = false;
+  bool _obscurePassword = true;
+  String? _authError;
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _handleSignIn() {
+  bool _isValidAdminCredentials(String username, String password) {
+    final normalized = username.trim().toLowerCase();
+    final matchesIdentifier =
+        normalized == MockAppData.defaultAdminUsername.toLowerCase() ||
+            normalized == MockAppData.defaultAdminEmail.toLowerCase();
+    return matchesIdentifier && password == MockAppData.defaultAdminPassword;
+  }
+
+  bool _isValidUserCredentials(String username, String password) {
+    final normalized = username.trim().toLowerCase();
+    final matchesDefaultUser =
+        (normalized == MockAppData.defaultLoginUsername.toLowerCase() ||
+                normalized == MockAppData.defaultLoginEmail.toLowerCase()) &&
+            password == MockAppData.defaultLoginPassword;
+    final matchesRegisteredUser =
+        normalized == MockAppData.defaultRegisterEmail.toLowerCase() &&
+            password == MockAppData.defaultRegisterPassword;
+    return matchesDefaultUser || matchesRegisteredUser;
+  }
+
+  void _handleLogin() {
+    setState(() {
+      _authError = null;
+    });
+
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    Navigator.of(context).pushReplacementNamed(AppRoutes.homeDashboard);
+
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+
+    if (_isValidAdminCredentials(username, password)) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.adminDashboard);
+      return;
+    }
+
+    if (_isValidUserCredentials(username, password)) {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.homeDashboard);
+      return;
+    }
+
+    setState(() {
+      _authError = 'Invalid username or password.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       child: Column(
@@ -71,20 +113,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text('Welcome Back', style: textTheme.headlineSmall),
                   const SizedBox(height: 4),
                   Text(
-                    'Sign in to access your audiobooks.',
+                    'Sign in to access your account.',
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   LabeledInputField(
-                    label: 'Email Address',
-                    controller: _emailController,
-                    prefixIcon: Icons.mail_outline_rounded,
-                    hintText: 'name@example.com',
-                    keyboardType: TextInputType.emailAddress,
+                    label: 'Username',
+                    controller: _usernameController,
+                    prefixIcon: Icons.person_outline_rounded,
+                    hintText: 'Enter your username',
+                    keyboardType: TextInputType.text,
+                    onChanged: (_) {
+                      if (_authError != null) {
+                        setState(() {
+                          _authError = null;
+                        });
+                      }
+                    },
                     validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.isEmpty || !trimmed.contains('@')) {
-                        return 'Enter a valid email address';
+                      if ((value ?? '').trim().isEmpty) {
+                        return 'Enter your username';
                       }
                       return null;
                     },
@@ -97,6 +145,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     hintText: 'Enter your password',
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.done,
+                    onChanged: (_) {
+                      if (_authError != null) {
+                        setState(() {
+                          _authError = null;
+                        });
+                      }
+                    },
                     suffixWidget: IconButton(
                       onPressed: () {
                         setState(() {
@@ -108,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                     validator: (value) {
@@ -134,23 +189,58 @@ class _LoginScreenState extends State<LoginScreen> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Forgot Password?',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                     ),
                   ),
+                  if (_authError != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.dangerSoft,
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                        border: Border.all(color: palette.dangerBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 16,
+                            color: palette.danger,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _authError!,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: palette.danger,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                   ElevatedButton(
-                    onPressed: _handleSignIn,
+                    onPressed: _handleLogin,
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Sign In'),
+                        Text('Login'),
                         SizedBox(width: 8),
                         Icon(Icons.arrow_forward_rounded, size: 18),
                       ],
@@ -173,81 +263,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 onTap: () {
                   Navigator.of(context).pushNamed(AppRoutes.createAccount);
                 },
-                child: const Text(
+                child: Text(
                   'Create Account',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: palette.primary,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Material(
-            color: AppColors.tintedCard,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            child: InkWell(
-              onTap: () {
-                Navigator.of(context).pushNamed(AppRoutes.adminSignIn);
-              },
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                  border: Border.all(color: AppColors.primarySoftBorder),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.admin_panel_settings_outlined,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Are you an administrator? ',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            'Admin Sign In',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
           const SizedBox(height: AppSpacing.xl),
-          const SoftPillBadge(
+          SoftPillBadge(
             icon: Icons.graphic_eq_rounded,
             label: 'Natural, low-fatigue voice synthesis ready',
-            backgroundColor: AppColors.surface,
-            borderColor: AppColors.border,
-            foregroundColor: AppColors.textSecondary,
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+            foregroundColor: palette.textSecondary,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],

@@ -105,102 +105,167 @@ export function RegisterScreen({
     }
   };
 
+  const pwd = formData.password;
+  const hasMinLen = pwd.length >= 8;
+  const hasMatch = Boolean(pwd && formData.confirmPassword && pwd === formData.confirmPassword);
+  const hasComplexity = /\d/.test(pwd) && /[a-zA-Z]/.test(pwd) && /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(pwd);
+
   return (
-    <div className="screen-container">
-      <div className="auth-card">
-        <div className="auth-card-header">
-          <h1 className="auth-card-title">Create an Account</h1>
-          <p className="auth-card-subtitle">
-            Get started with Page to Voice today
-          </p>
-        </div>
+    <div className="screen-container screen-container-auth">
+      <div className="auth-shell">
+        <aside className="auth-brand-panel" aria-label="Page to Voice Overview">
+          <div className="auth-brand-top">
+            <div className="auth-brand-lockup">
+              <span className="auth-brand-icon-box" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+              </span>
+              <span className="auth-brand-name">Page to Voice</span>
+            </div>
+          </div>
 
-        {authError && (
-          <Alert
-            type="error"
-            title="Registration Error"
-            onClose={onClearError}
-          >
-            {authError}
-          </Alert>
-        )}
+          <div className="auth-brand-center">
+            <div className="auth-brand-tier-pill">FREE STUDIO TIER</div>
+            <h2 className="auth-brand-headline">
+              Create Your Account
+            </h2>
+            <p className="auth-brand-copy">
+              Start listening to your documents with lifelike neural speech synthesis and smart chapter summaries.
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <TextInput
-            id="username"
-            label="Username"
-            placeholder="e.g. alex_reader"
-            value={formData.username}
-            onChange={handleChange}
-            error={fieldErrors.username}
-            helperText="3-50 characters (alphanumeric, underscores, hyphens)"
-            required
-            disabled={isLoading}
-            autoComplete="username"
-          />
+          <div className="auth-brand-footer">
+            Page to Voice Audio Studio &bull; Synchronized Neural Speech
+          </div>
+        </aside>
 
-          <TextInput
-            id="email"
-            type="email"
-            label="Email Address"
-            placeholder="name@example.com"
-            value={formData.email}
-            onChange={handleChange}
-            error={fieldErrors.email}
-            required
-            disabled={isLoading}
-            autoComplete="email"
-          />
+        <section className="auth-form-panel">
+          <div className="auth-form-card auth-form-card-wide">
+            <div className="auth-card-header auth-card-header-split">
+              <div>
+                <div className="auth-mobile-brand">
+                  <span className="auth-mobile-brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                  </span>
+                  <span className="auth-mobile-brand-text">Page to Voice</span>
+                </div>
 
-          <PasswordInput
-            id="password"
-            label="Password"
-            placeholder="Create a strong password"
-            value={formData.password}
-            onChange={handleChange}
-            error={fieldErrors.password}
-            helperText="At least 8 characters with letters, numbers, and special characters (!@#$%^&*)."
-            required
-            disabled={isLoading}
-            autoComplete="new-password"
-          />
+                <h1 className="auth-card-title">Get Started</h1>
+                <p className="auth-card-subtitle">
+                  Create your personal Page to Voice studio workspace.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="auth-back-circle-btn"
+                onClick={onNavigateToLogin}
+                disabled={isLoading}
+                aria-label="Back to Sign In"
+                title="Back to Sign In"
+              >
+                &larr;
+              </button>
+            </div>
 
-          <PasswordInput
-            id="confirmPassword"
-            label="Confirm Password"
-            placeholder="Re-enter your password"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            error={fieldErrors.confirmPassword}
-            required
-            disabled={isLoading}
-            autoComplete="new-password"
-          />
+            {authError && (
+              <Alert
+                type="error"
+                title="Registration Error"
+                onClose={onClearError}
+              >
+                {authError}
+              </Alert>
+            )}
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            loading={isLoading}
-            disabled={isLoading}
-            style={{ marginTop: '8px' }}
-          >
-            {isLoading ? 'Creating Account...' : 'Create Account'}
-          </Button>
-        </form>
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="auth-register-grid">
+                <TextInput
+                  id="username"
+                  label="Username"
+                  placeholder="e.g. alex_reader"
+                  value={formData.username}
+                  onChange={handleChange}
+                  error={fieldErrors.username}
+                  required
+                  disabled={isLoading}
+                  autoComplete="username"
+                />
 
-        <div className="auth-card-footer">
-          <span>Already have an account? </span>
-          <button
-            type="button"
-            className="auth-link-btn"
-            onClick={onNavigateToLogin}
-            disabled={isLoading}
-          >
-            Sign in
-          </button>
-        </div>
+                <TextInput
+                  id="email"
+                  type="email"
+                  label="Email Address"
+                  placeholder="name@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  error={fieldErrors.email}
+                  required
+                  disabled={isLoading}
+                  autoComplete="email"
+                />
+
+                <PasswordInput
+                  id="password"
+                  label="Password"
+                  placeholder="Create a strong password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  error={fieldErrors.password}
+                  required
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                />
+
+                <PasswordInput
+                  id="confirmPassword"
+                  label="Confirm Password"
+                  placeholder="Re-enter your password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  error={fieldErrors.confirmPassword}
+                  required
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                />
+              </div>
+
+              <div className="auth-validation-pills" aria-label="Password requirements">
+                <span className={`auth-val-pill ${hasMinLen ? 'met' : ''}`}>&#10003; 8+ characters</span>
+                <span className={`auth-val-pill ${hasMatch ? 'met' : ''}`}>&#10003; Matching passwords</span>
+                <span className={`auth-val-pill ${hasComplexity ? 'met' : ''}`}>&#10003; 1 letter, number &amp; symbol</span>
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isLoading}
+                disabled={isLoading}
+                className="auth-submit-btn"
+              >
+                {isLoading ? 'Creating Account...' : 'Create Account \u2192'}
+              </Button>
+            </form>
+
+            <div className="auth-card-footer">
+              <span>Already have an account? </span>
+              <button
+                type="button"
+                className="auth-link-btn"
+                onClick={onNavigateToLogin}
+                disabled={isLoading}
+              >
+                Sign In
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

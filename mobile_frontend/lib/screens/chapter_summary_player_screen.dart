@@ -31,6 +31,7 @@ class _ChapterSummaryPlayerScreenState
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       padding: const EdgeInsets.fromLTRB(
@@ -60,17 +61,17 @@ class _ChapterSummaryPlayerScreenState
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.arrow_back_rounded,
                         size: 16,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Book Details',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ),
@@ -99,25 +100,25 @@ class _ChapterSummaryPlayerScreenState
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.infoSoft,
+                    color: palette.infoSoft,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.infoBorder),
+                    border: Border.all(color: palette.infoBorder),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(
                         Icons.record_voice_over_outlined,
                         size: 15,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'No voice active',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            color: palette.primary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -125,14 +126,14 @@ class _ChapterSummaryPlayerScreenState
                       Icon(
                         Icons.hourglass_empty_rounded,
                         size: 14,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
                         '0 min read',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                     ],
@@ -152,35 +153,35 @@ class _ChapterSummaryPlayerScreenState
                   width: double.infinity,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: AppColors.tintedCard,
+                    color: palette.tintedCard,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: palette.border),
                   ),
-                  child: const Column(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         Icons.article_outlined,
                         size: 30,
-                        color: AppColors.primary,
+                        color: palette.primary,
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         'No summary available',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 3),
+                      const SizedBox(height: 3),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
                           'Upload and process a document to view chapter summaries here.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: palette.textSecondary,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -189,16 +190,16 @@ class _ChapterSummaryPlayerScreenState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const SoftCalloutBox(
+                SoftCalloutBox(
                   icon: Icons.lightbulb_outline_rounded,
                   title: 'KEY TAKEAWAY',
-                  backgroundColor: AppColors.infoSoft,
-                  borderColor: AppColors.infoBorder,
+                  backgroundColor: palette.infoSoft,
+                  borderColor: palette.infoBorder,
                   child: Text(
                     'Key takeaways will appear here once a chapter summary is generated.',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: AppColors.textSecondary,
+                      color: palette.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -215,20 +216,20 @@ class _ChapterSummaryPlayerScreenState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(
                           Icons.subtitles_outlined,
                           size: 18,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           'Follow Voice (Auto-Scroll)',
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ],
@@ -254,8 +255,8 @@ class _ChapterSummaryPlayerScreenState
                     onChanged: null,
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -263,7 +264,7 @@ class _ChapterSummaryPlayerScreenState
                         '00:00',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                         ),
                       ),
                       Text(
@@ -271,14 +272,14 @@ class _ChapterSummaryPlayerScreenState
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+                          color: palette.textSecondary,
                         ),
                       ),
                       Text(
                         '00:00',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.textMuted,
+                          color: palette.textMuted,
                         ),
                       ),
                     ],
@@ -290,22 +291,22 @@ class _ChapterSummaryPlayerScreenState
                   children: [
                     IconButton(
                       onPressed: _showNoAudioMessage,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.skip_previous_rounded,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         size: 26,
                       ),
                     ),
                     IconButton(
                       onPressed: _showNoAudioMessage,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.replay_10_rounded,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         size: 26,
                       ),
                     ),
                     Material(
-                      color: AppColors.primary,
+                      color: palette.primaryButton,
                       shape: const CircleBorder(),
                       child: InkWell(
                         onTap: _showNoAudioMessage,
@@ -323,17 +324,17 @@ class _ChapterSummaryPlayerScreenState
                     ),
                     IconButton(
                       onPressed: _showNoAudioMessage,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.forward_10_rounded,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         size: 26,
                       ),
                     ),
                     IconButton(
                       onPressed: _showNoAudioMessage,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.skip_next_rounded,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         size: 26,
                       ),
                     ),

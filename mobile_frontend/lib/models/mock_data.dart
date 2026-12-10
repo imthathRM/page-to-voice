@@ -1,12 +1,14 @@
 /// Static frontend defaults matching the Figma auth screens (no sample documents).
 abstract final class MockAppData {
   static const String defaultLoginEmail = 'eleanor.vance@example.com';
+  static const String defaultLoginUsername = 'eleanor.vance';
   static const String defaultLoginPassword = 'TactileSound2024!';
 
   static const String defaultFullName = 'Alex Morgan';
   static const String defaultRegisterEmail = 'alex.morgan@example.com';
   static const String defaultRegisterPassword = 'ListenTogether88';
 
+  static const String defaultAdminUsername = 'lead.ops';
   static const String defaultAdminEmail = 'lead.ops@pagetovoice.internal';
   static const String defaultAdminPassword = 'HardwareTokenAdmin!9';
 
@@ -20,4 +22,20 @@ abstract final class MockAppData {
 
   static const String dashboardTip =
       'Tip: Double-tap while reading to jump audio straight to any highlighted paragraph.';
+
+  static const List<String> supportedDocumentFormats = [
+    'Digital PDF',
+    'Scanned PDF',
+    'Mixed PDF',
+    'Image-Based PDF',
+    'DOCX',
+    'DOC',
+    'TXT',
+    'RTF',
+    'EPUB',
+    'MOBI',
+    'ODT',
+    'PPTX',
+    'PPT',
+  ];
 }

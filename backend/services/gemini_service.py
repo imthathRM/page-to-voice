@@ -33,12 +33,19 @@ def call_gemini_api(
     Never silently swallows errors.
     """
     api_key = os.getenv("GEMINI_API_KEY", GEMINI_API_KEY).strip()
-    model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip()
+    primary_model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip()
 
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not configured in backend environment (.env).")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    fallback_models = [
+        "gemini-flash-lite-latest",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
+    ]
+    candidate_models = [primary_model] + [m for m in fallback_models if m != primary_model]
+
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
@@ -51,45 +58,55 @@ def call_gemini_api(
     }
 
     last_error = None
-    for attempt in range(max_retries + 1):
-        try:
-            with httpx.Client(timeout=timeout) as client:
-                response = client.post(url, headers=headers, json=payload)
-                if response.status_code == 200:
-                    res_json = response.json()
-                    candidates = res_json.get("candidates", [])
-                    if not candidates:
-                        raise RuntimeError(f"Gemini API returned no candidates. Response: {res_json}")
+    for model in candidate_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(max_retries + 1):
+            try:
+                with httpx.Client(timeout=timeout, trust_env=False) as client:
+                    response = client.post(url, headers=headers, json=payload)
+                    if response.status_code == 200:
+                        res_json = response.json()
+                        candidates = res_json.get("candidates", [])
+                        if not candidates:
+                            raise RuntimeError(f"Gemini API returned no candidates. Response: {res_json}")
 
-                    candidate = candidates[0]
-                    parts = candidate.get("content", {}).get("parts", [])
-                    if not parts or "text" not in parts[0]:
-                        raise RuntimeError(f"Gemini API returned candidate with no text parts. Response: {candidate}")
+                        candidate = candidates[0]
+                        parts = candidate.get("content", {}).get("parts", [])
+                        if not parts or "text" not in parts[0]:
+                            raise RuntimeError(f"Gemini API returned candidate with no text parts. Response: {candidate}")
 
-                    text_output = parts[0]["text"].strip()
-                    return text_output
+                        return parts[0]["text"].strip()
 
-                elif response.status_code in (429, 503):
-                    wait_time = 1.5 * (attempt + 1)
-                    logger.warning(
-                        f"Gemini API rate limited/unavailable [{response.status_code}], retrying in {wait_time}s..."
-                    )
-                    time.sleep(wait_time)
+                    elif response.status_code == 404:
+                        last_error = f"Gemini model '{model}' not found [404]: {response.text[:300]}"
+                        logger.warning(f"{last_error}; trying next fallback model if available.")
+                        break
+
+                    elif response.status_code in (429, 503):
+                        last_error = f"Gemini API [{model}] rate limited/unavailable [{response.status_code}]: {response.text[:300]}"
+                        wait_time = 1.0 * (attempt + 1)
+                        logger.warning(f"{last_error}, retrying in {wait_time}s...")
+                        if attempt < max_retries:
+                            time.sleep(wait_time)
+                            continue
+                        break
+
+                    else:
+                        error_detail = response.text[:400]
+                        raise RuntimeError(f"Gemini API request failed [{response.status_code}]: {error_detail}")
+
+            except (httpx.TimeoutException, httpx.NetworkError) as net_err:
+                last_error = f"Gemini network error [{model}]: {net_err}"
+                logger.warning(f"{last_error} (attempt {attempt+1}/{max_retries+1})")
+                if attempt < max_retries:
+                    time.sleep(1.0 * (attempt + 1))
                     continue
-                else:
-                    error_detail = response.text[:400]
-                    raise RuntimeError(f"Gemini API request failed [{response.status_code}]: {error_detail}")
-
-        except (httpx.TimeoutException, httpx.NetworkError) as net_err:
-            last_error = net_err
-            logger.warning(f"Gemini network error (attempt {attempt+1}/{max_retries+1}): {net_err}")
-            if attempt < max_retries:
-                time.sleep(1.5 * (attempt + 1))
-                continue
-            break
-        except Exception as exc:
-            last_error = exc
-            break
+                break
+            except Exception as exc:
+                last_error = exc
+                if "request failed [4" in str(exc):
+                    raise
+                break
 
     raise RuntimeError(f"Gemini API call failed: {last_error}")
 

@@ -33,6 +33,20 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Clear session state safely if any API call receives 401 Unauthorized
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleUnauthorized = () => {
+      setUser(null);
+      setSuccessMessage(null);
+      setAuthError('Your session has expired. Please sign in again.');
+    };
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    };
+  }, []);
+
   const clearError = () => {
     setAuthError(null);
   };

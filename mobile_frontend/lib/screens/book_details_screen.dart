@@ -18,6 +18,7 @@ class BookDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       padding: const EdgeInsets.fromLTRB(
@@ -50,11 +51,14 @@ class BookDetailsScreen extends StatelessWidget {
                           colors: [AppColors.primary, AppColors.primaryDark],
                         ),
                         borderRadius: BorderRadius.circular(AppRadii.md),
-                        boxShadow: const [
+                        border: palette.isDark
+                            ? Border.all(color: palette.primarySoftBorder)
+                            : null,
+                        boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryShadow,
+                            color: palette.primaryShadow,
                             blurRadius: 16,
-                            offset: Offset(0, 6),
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
@@ -109,14 +113,14 @@ class BookDetailsScreen extends StatelessWidget {
                         width: 30,
                         height: 30,
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: palette.surface,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: palette.border),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.menu_book_rounded,
                           size: 16,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                     ),
@@ -129,34 +133,34 @@ class BookDetailsScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.description_outlined,
                       size: 15,
-                      color: AppColors.textMuted,
+                      color: palette.textMuted,
                     ),
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
                     Text(
-                      'No PDF uploaded • 0 pages',
+                      'No document uploaded • 0 pages',
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                const SoftPillBadge(
+                SoftPillBadge(
                   icon: Icons.headphones_outlined,
                   label: 'Full Audiobook',
-                  backgroundColor: AppColors.infoSoft,
-                  borderColor: AppColors.infoBorder,
-                  foregroundColor: AppColors.primary,
+                  backgroundColor: palette.infoSoft,
+                  borderColor: palette.infoBorder,
+                  foregroundColor: palette.primary,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
@@ -164,15 +168,15 @@ class BookDetailsScreen extends StatelessWidget {
                         Icon(
                           Icons.pie_chart_outline_rounded,
                           size: 15,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
-                        SizedBox(width: 5),
+                        const SizedBox(width: 5),
                         Text(
                           '0% Completed',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ],
@@ -181,7 +185,7 @@ class BookDetailsScreen extends StatelessWidget {
                       '0 of 0 chapters • 0m left',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textMuted,
+                        color: palette.textMuted,
                       ),
                     ),
                   ],
@@ -189,12 +193,11 @@ class BookDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.pill),
-                  child: const LinearProgressIndicator(
+                  child: LinearProgressIndicator(
                     value: 0,
                     minHeight: 6,
-                    backgroundColor: AppColors.inputFill,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.primary),
+                    backgroundColor: palette.inputFill,
+                    valueColor: AlwaysStoppedAnimation<Color>(palette.primary),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -219,12 +222,13 @@ class BookDetailsScreen extends StatelessWidget {
             children: [
               Text('Chapters (0)', style: textTheme.titleLarge),
               const SizedBox(width: 8),
-              const SoftPillBadge(
+              SoftPillBadge(
                 label: '0m',
-                backgroundColor: AppColors.infoSoft,
-                borderColor: AppColors.infoBorder,
-                foregroundColor: AppColors.textSecondary,
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                backgroundColor: palette.infoSoft,
+                borderColor: palette.infoBorder,
+                foregroundColor: palette.textSecondary,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 fontSize: 11,
               ),
               const Spacer(),
@@ -233,10 +237,10 @@ class BookDetailsScreen extends StatelessWidget {
                   context,
                   'No chapters available to sort.',
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.swap_vert_rounded,
                   size: 20,
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
                 tooltip: 'Sort chapters',
               ),
@@ -245,10 +249,10 @@ class BookDetailsScreen extends StatelessWidget {
                   context,
                   'Chapters appear after a document is processed.',
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.info_outline_rounded,
                   size: 20,
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
                 tooltip: 'Chapter info',
               ),
@@ -259,24 +263,24 @@ class BookDetailsScreen extends StatelessWidget {
             icon: Icons.format_list_bulleted_rounded,
             title: 'No chapters available',
             subtitle:
-                'Chapters will appear here once a PDF document is uploaded and processed.',
+                'Chapters will appear here once a document is uploaded and processed.',
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.touch_app_outlined,
                 size: 16,
-                color: AppColors.textMuted,
+                color: palette.textMuted,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   'Tap any chapter to review summaries and start speech playback',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textMuted,
+                    color: palette.textMuted,
                   ),
                   textAlign: TextAlign.center,
                 ),

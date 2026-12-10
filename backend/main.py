@@ -26,10 +26,13 @@ from services.storage import (
     save_uploaded_file,
     get_audio_filepath,
     AUDIO_DIR,
+    ALLOWED_EXTENSIONS,
 )
 from services.document_parser import extract_document_text
-from services.text_processor import detect_language, clean_text
+from services.text_processor import detect_language, detect_language_details, clean_text
 from services.chapter_detector import detect_chapters
+from services.converter_service import find_libreoffice_binary, find_calibre_binary
+from services.ocr_service import is_paddleocr_available
 from services import gemini_service, tts_service
 
 # Configure logging
@@ -253,9 +256,40 @@ def read_current_user(current_user: models.User = Depends(get_current_user)):
 def get_document_status(doc: models.Document) -> str:
     """Helper to derive processing status for a document."""
     if doc.processing_jobs:
-        latest_job = sorted(doc.processing_jobs, key=lambda j: j.created_at, reverse=True)[0]
+        latest_job = sorted(doc.processing_jobs, key=lambda j: (j.created_at, j.id), reverse=True)[0]
         return latest_job.status.value if hasattr(latest_job.status, "value") else str(latest_job.status)
     return "uploaded"
+
+
+@app.get("/api/supported-formats", tags=["Documents"])
+def get_supported_formats():
+    """Return all 13 supported document types, extensions, and runtime dependency status."""
+    lo_ready = bool(find_libreoffice_binary())
+    calibre_ready = bool(find_calibre_binary())
+    paddle_ready = is_paddleocr_available()
+    return {
+        "extensions": sorted(ALLOWED_EXTENSIONS),
+        "formats": [
+            {"type": "Digital PDF", "extension": ".pdf", "technology": "PyMuPDF", "available": True},
+            {"type": "Scanned PDF", "extension": ".pdf", "technology": "PaddleOCR + PyMuPDF", "available": paddle_ready},
+            {"type": "Mixed PDF", "extension": ".pdf", "technology": "PyMuPDF + PaddleOCR", "available": paddle_ready},
+            {"type": "Image-Based PDF", "extension": ".pdf", "technology": "PyMuPDF + PaddleOCR", "available": paddle_ready},
+            {"type": "DOCX", "extension": ".docx", "technology": "python-docx", "available": True},
+            {"type": "DOC", "extension": ".doc", "technology": "LibreOffice + python-docx", "available": lo_ready},
+            {"type": "TXT", "extension": ".txt", "technology": "Python File Handling", "available": True},
+            {"type": "RTF", "extension": ".rtf", "technology": "striprtf", "available": True},
+            {"type": "EPUB", "extension": ".epub", "technology": "EbookLib", "available": True},
+            {"type": "MOBI", "extension": ".mobi", "technology": "Calibre + EbookLib", "available": calibre_ready},
+            {"type": "ODT", "extension": ".odt", "technology": "odfpy", "available": True},
+            {"type": "PPTX", "extension": ".pptx", "technology": "python-pptx", "available": True},
+            {"type": "PPT", "extension": ".ppt", "technology": "LibreOffice + python-pptx", "available": lo_ready},
+        ],
+        "system_dependencies": {
+            "libreoffice_installed": lo_ready,
+            "calibre_installed": calibre_ready,
+            "paddleocr_installed": paddle_ready,
+        },
+    }
 
 
 @app.post(
@@ -270,16 +304,20 @@ async def upload_document(
     db: Session = Depends(get_db),
 ):
     """
-    Receive uploaded document (PDF, DOCX, TXT), validate size/extension,
-    safely save to disk, and store metadata in MySQL associated with current user.
+    Receive uploaded document (PDF, DOCX, DOC, TXT, RTF, EPUB, MOBI, ODT, PPTX, PPT),
+    validate size/extension/file signature, safely save to disk, and store metadata in MySQL.
     """
     # Save file safely
     stored_filename, absolute_path, file_size = await save_uploaded_file(file)
     ext = Path(file.filename).suffix.lower().lstrip(".")
     doc_title = Path(file.filename).stem.replace("_", " ").title()
 
-    # Determine mode: book if large or PDF/DOCX, else document
-    doc_mode = models.DocumentMode.BOOK if ext in ("pdf", "docx") else models.DocumentMode.DOCUMENT
+    # Determine mode: book for long-form document/ebook types, else document
+    doc_mode = (
+        models.DocumentMode.BOOK
+        if ext in ("pdf", "docx", "doc", "epub", "mobi", "odt")
+        else models.DocumentMode.DOCUMENT
+    )
 
     new_doc = models.Document(
         user_id=current_user.id,
@@ -378,7 +416,7 @@ def get_document(
     status_val = get_document_status(doc)
     latest_error = None
     if doc.processing_jobs:
-        latest_job = sorted(doc.processing_jobs, key=lambda j: j.created_at, reverse=True)[0]
+        latest_job = sorted(doc.processing_jobs, key=lambda j: (j.created_at, j.id), reverse=True)[0]
         latest_error = latest_job.error_message
 
     chapters_resp = [
@@ -448,20 +486,23 @@ def process_document(
     db.commit()
 
     try:
-        # 1. Text extraction
+        # 1. Text extraction across all 13 document formats
         parsed = extract_document_text(doc.source_file_url)
         if not parsed.full_text or not parsed.full_text.strip():
             raise ValueError("No text could be extracted from this document.")
 
-        # 2. Language detection
-        detected_lang, scores = detect_language(parsed.full_text)
+        # 2. Language detection (English, Tamil, Sinhala + multilingual awareness)
+        lang_details = detect_language_details(parsed.full_text)
+        detected_lang = lang_details["primary_language"]
         doc.source_language = detected_lang
 
-        # 3. Chapter detection
+        # 3. Chapter and section detection
         chapters_data = detect_chapters(
             parsed.full_text,
             headings=parsed.headings,
             document_title=doc.title,
+            sections=parsed.sections,
+            pages_text=parsed.pages_text,
         )
 
         # 4. Remove existing chapters if re-processing
@@ -483,26 +524,57 @@ def process_document(
         db.commit()
 
         logger.info(
-            f"Document #{doc.id} processed successfully: {len(chapters_data)} chapters, language='{detected_lang}'"
+            f"Document #{doc.id} ({parsed.document_format}) processed successfully: "
+            f"{len(chapters_data)} chapters, language='{detected_lang}'"
         )
+
+        process_metadata = {
+            **(parsed.metadata or {}),
+            "language_details": lang_details,
+        }
 
         return schemas.DocumentProcessResponse(
             document_id=doc.id,
             status="completed",
-            message=f"Document processed successfully into {len(chapters_data)} chapter(s).",
+            message=f"Document ({parsed.document_format}) processed successfully into {len(chapters_data)} chapter(s).",
             detected_language=detected_lang,
             chapter_count=len(chapters_data),
+            document_format=parsed.document_format,
+            processing_mode=parsed.processing_mode,
+            metadata=process_metadata,
         )
 
+    except ValueError as exc:
+        db.rollback()
+        safe_msg = str(exc)
+        job.status = models.JobStatus.FAILED
+        job.error_message = safe_msg
+        db.commit()
+        logger.warning(f"Document #{doc.id} validation/extraction error: {safe_msg}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_msg,
+        )
+    except FileNotFoundError:
+        db.rollback()
+        safe_msg = "Uploaded source document file could not be located on server."
+        job.status = models.JobStatus.FAILED
+        job.error_message = safe_msg
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=safe_msg,
+        )
     except Exception as exc:
         db.rollback()
+        safe_msg = str(exc)
         job.status = models.JobStatus.FAILED
-        job.error_message = str(exc)
+        job.error_message = safe_msg
         db.commit()
         logger.error(f"Failed to process document #{doc.id}: {exc}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Processing failed: {str(exc)}",
+            detail=f"Processing failed: {safe_msg}",
         )
 
 
@@ -905,14 +977,15 @@ def get_audiobook_progress_endpoint(
         if c.id in doc_tracker:
             c_status = doc_tracker[c.id]["status"]
             c_error = doc_tracker[c.id].get("error")
-
-        if c.audio_file_url:
+            if c_status == "completed":
+                completed_count += 1
+            elif c_status in ("processing", "pending"):
+                has_processing = True
+            elif c_status == "failed":
+                has_failed = True
+        elif c.audio_file_url:
             c_status = "completed"
             completed_count += 1
-        elif c_status == "processing":
-            has_processing = True
-        elif c_status == "failed":
-            has_failed = True
 
         chapter_items.append(
             schemas.AudiobookChapterProgress(
@@ -1098,6 +1171,7 @@ def prioritize_chapter_endpoint(
 )
 def stream_chapter_audio_endpoint(
     chapter_id: int,
+    language: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -1109,10 +1183,11 @@ def stream_chapter_audio_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
 
     doc = db.query(models.Document).filter(models.Document.id == chap.document_id).first()
-    lang = doc.source_language if doc else "en"
+    doc_lang = doc.source_language if doc else "en"
+    lang = language or doc_lang
 
-    # If file is already generated and present on disk, stream directly
-    if chap.audio_file_url:
+    # If file is already generated and present on disk (and matches requested language), stream directly
+    if chap.audio_file_url and (not language or language == doc_lang):
         filename = Path(chap.audio_file_url).name
         filepath = get_audio_filepath(filename)
         if filepath.exists() and filepath.is_file():

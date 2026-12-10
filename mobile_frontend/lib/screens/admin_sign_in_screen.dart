@@ -42,6 +42,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
 
     return ResponsiveMobileScaffold(
       child: Column(
@@ -57,17 +58,17 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_rounded,
                   size: 16,
-                  color: AppColors.textSecondary,
+                  color: palette.textSecondary,
                 ),
-                label: const Text(
+                label: Text(
                   'Back to User Login',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -84,12 +85,12 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
             badgeIcon: Icons.shield_outlined,
           ),
           const SizedBox(height: AppSpacing.md),
-          const SoftPillBadge(
+          SoftPillBadge(
             icon: Icons.public_rounded,
             label: 'Admin Portal',
-            backgroundColor: AppColors.surface,
-            borderColor: AppColors.border,
-            foregroundColor: AppColors.primary,
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+            foregroundColor: palette.primary,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -110,14 +111,14 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SoftCalloutBox(
+                  SoftCalloutBox(
                     icon: Icons.verified_user_outlined,
                     title: 'MFA & Hardware Key Enforced',
                     child: Text(
                       'Direct credential grants require hardware token verification at handoff.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         height: 1.4,
                       ),
                     ),
@@ -159,12 +160,12 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                           ),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         'Reset Token?',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: palette.primary,
                         ),
                       ),
                     ),
@@ -179,7 +180,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                         size: 19,
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                     validator: (value) {
@@ -190,18 +191,18 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  const SoftCalloutBox(
+                  SoftCalloutBox(
                     icon: Icons.lock_outline_rounded,
-                    backgroundColor: AppColors.inputFill,
-                    borderColor: AppColors.border,
-                    iconColor: AppColors.textSecondary,
+                    backgroundColor: palette.inputFill,
+                    borderColor: palette.border,
+                    iconColor: palette.textSecondary,
                     child: Text.rich(
                       TextSpan(
                         text: 'Restricted access: ',
                         style: TextStyle(
                           fontSize: 11.8,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: palette.textPrimary,
                           height: 1.45,
                         ),
                         children: [
@@ -210,7 +211,7 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                                 'Only authorized administrators with multi-factor tokens can proceed. All authentication sessions are audited and IP-logged.',
                             style: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: AppColors.textSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                         ],
@@ -237,13 +238,13 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: AppColors.infoSoft,
+                    color: palette.infoSoft,
                     borderRadius: BorderRadius.circular(AppRadii.sm),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.vpn_key_outlined,
                     size: 18,
-                    color: AppColors.primary,
+                    color: palette.primary,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -266,10 +267,10 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.check_circle_outline_rounded,
                   size: 20,
-                  color: AppColors.primary,
+                  color: palette.primary,
                 ),
               ],
             ),
@@ -277,17 +278,17 @@ class _AdminSignInScreenState extends State<AdminSignInScreen> {
           const SizedBox(height: AppSpacing.lg),
           TextButton.icon(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(
+            icon: Icon(
               Icons.headphones_outlined,
               size: 17,
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
             ),
-            label: const Text(
+            label: Text(
               'Back to User Application',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: palette.textSecondary,
               ),
             ),
           ),

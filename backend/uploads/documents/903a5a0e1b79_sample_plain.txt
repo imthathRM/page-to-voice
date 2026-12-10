@@ -1,0 +1,7 @@
+Chapter 1: Plain Text
+
+Plain text files support UTF-8 encoding across English, தமிழ், and සිංහල.
+
+Chapter 2: Second Part
+
+Paragraph boundaries remain intact after cleaning.
