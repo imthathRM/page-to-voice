@@ -1,4 +1,19 @@
 import axiosInstance from './axiosClient';
+import { getBaseUrl } from './apiClient';
+
+/**
+ * Resolve relative backend media/stream URLs against VITE_API_BASE_URL when configured,
+ * preserving relative URLs when using Vite dev proxy without a base URL.
+ */
+export const resolveMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return url;
+  if (/^https?:\/\//i.test(url) || url.startsWith('blob:') || url.startsWith('data:')) {
+    return url;
+  }
+  const baseUrl = getBaseUrl();
+  if (!baseUrl) return url;
+  return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 export const documentService = {
   /**
@@ -149,7 +164,7 @@ export const documentService = {
    * Returns stream URL for real-time instant playback
    */
   getChapterStreamUrl(chapterId) {
-    return `/api/chapters/${chapterId}/stream`;
+    return resolveMediaUrl(`/api/chapters/${chapterId}/stream`);
   },
 };
 

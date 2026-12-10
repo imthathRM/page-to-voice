@@ -1,0 +1,366 @@
+/**
+ * Page to Voice - Centralized Design Tokens & Theme System
+ *
+ * Palette: Dark Navy Blue, White, Light Grey
+ * Themes: Light Mode (default) & Dark Mode (explicit [data-theme="dark"] or OS preference)
+ *
+ * Breakpoints (reference for @media queries):
+ * - Mobile:  <= 640px
+ * - Tablet:  <= 1024px (compact nav breakpoint at <= 768px)
+ * - Desktop: >  1024px
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ========================================
+     1. BRAND & PALETTE PRIMITIVES
+     ======================================== */
+  --color-navy-950: #081226;
+  --color-navy-900: #0f2342;
+  --color-navy-800: #18345e;
+  --color-navy-700: #23477d;
+  --color-navy-600: #2e5ba0;
+
+  --color-primary: #0f2342;
+  --color-primary-hover: #18345e;
+  --color-primary-soft: rgba(15, 35, 66, 0.08);
+  --color-primary-border: rgba(15, 35, 66, 0.24);
+  --color-secondary: #475569;
+
+  /* ========================================
+     2. PAGE & SURFACE BACKGROUNDS
+     ======================================== */
+  --bg-page: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-secondary: #f3f4f6;
+  --bg-surface-subtle: #f8fafc;
+  --bg-surface-hover: #e5e7eb;
+  --bg-overlay: rgba(8, 18, 38, 0.55);
+
+  /* ========================================
+     3. TEXT COLORS
+     ======================================== */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  --text-accent: #0f2342;
+
+  /* ========================================
+     4. BORDERS & DIVIDERS
+     ======================================== */
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --divider-color: #e5e7eb;
+
+  /* ========================================
+     5. SEMANTIC STATUS COLORS
+     ======================================== */
+  --color-success: #047857;
+  --color-success-solid: #10b981;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: rgba(16, 185, 129, 0.35);
+
+  --color-warning: #b45309;
+  --color-warning-bg: #fef3c7;
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+
+  --color-error: #b91c1c;
+  --color-error-solid: #dc2626;
+  --color-error-solid-hover: #b91c1c;
+  --color-error-bg: #fee2e2;
+  --color-error-border: rgba(239, 68, 68, 0.35);
+
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  --color-info-border: rgba(59, 130, 246, 0.35);
+
+  /* ========================================
+     6. COMPONENT TOKENS: BUTTONS & INPUTS
+     ======================================== */
+  --btn-primary-bg: #0f2342;
+  --btn-primary-hover: #18345e;
+  --btn-primary-text: #ffffff;
+
+  --btn-secondary-bg: #f3f4f6;
+  --btn-secondary-hover: #e5e7eb;
+  --btn-secondary-text: #0f172a;
+  --btn-secondary-border: #cbd5e1;
+
+  --btn-outline-border: #cbd5e1;
+  --btn-outline-text: #0f2342;
+  --btn-outline-hover: rgba(15, 35, 66, 0.06);
+
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-border-hover: #94a3b8;
+  --input-border-focus: #0f2342;
+  --input-focus-ring: rgba(15, 35, 66, 0.14);
+  --input-text: #0f172a;
+  --input-placeholder: #94a3b8;
+  --input-disabled-bg: #f3f4f6;
+
+  /* Hero & Highlight Surfaces */
+  --hero-bg: #0f2342;
+  --hero-border: #18345e;
+  --hero-text: #ffffff;
+  --hero-subtext: rgba(255, 255, 255, 0.86);
+  --hero-cta-bg: #ffffff;
+  --hero-cta-text: #0f2342;
+
+  /* ========================================
+     7. SHADOWS
+     ======================================== */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 14px 28px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06);
+
+  /* ========================================
+     8. BORDER RADII
+     ======================================== */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ========================================
+     9. SPACING SCALE
+     ======================================== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ========================================
+     10. TYPOGRAPHY TOKENS
+     ======================================== */
+  --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-3xl: 1.875rem;    /* 30px */
+
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  --leading-tight: 1.25;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  /* ========================================
+     11. LAYOUT, Z-INDEX & TRANSITIONS
+     ======================================== */
+  --container-max-width: 1200px;
+  --container-medium: 680px;
+  --container-narrow: 440px;
+
+  --z-navbar: 100;
+  --z-player: 110;
+  --z-modal: 1000;
+
+  --transition-fast: 150ms ease;
+  --transition-base: 200ms ease;
+
+  /* ========================================
+     12. BACKWARD-COMPATIBLE TOKEN ALIASES
+     ======================================== */
+  --bg: var(--bg-page);
+  --text: var(--text-secondary);
+  --text-h: var(--text-primary);
+  --border: var(--border-color);
+  --code-bg: var(--bg-surface-secondary);
+  --accent: var(--text-accent);
+  --accent-bg: var(--color-primary-soft);
+  --accent-border: var(--color-primary-border);
+  --shadow: var(--shadow-md);
+  --sans: var(--font-sans);
+  --heading: var(--font-sans);
+  --mono: var(--font-mono);
+}
+
+/* ========================================
+   DARK MODE THEME (Explicit [data-theme="dark"])
+   ======================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: rgba(96, 165, 250, 0.14);
+  --color-primary-border: rgba(96, 165, 250, 0.4);
+  --color-secondary: #94a3b8;
+
+  --bg-page: #0b1426;
+  --bg-surface: #111f38;
+  --bg-surface-secondary: #182a4a;
+  --bg-surface-subtle: #142440;
+  --bg-surface-hover: #21375e;
+  --bg-overlay: rgba(4, 9, 20, 0.72);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-inverse: #0b1426;
+  --text-accent: #60a5fa;
+
+  --border-color: #233554;
+  --border-strong: #334d78;
+  --divider-color: #1e3254;
+
+  --color-success: #6ee7b7;
+  --color-success-solid: #10b981;
+  --color-success-bg: rgba(16, 185, 129, 0.16);
+  --color-success-border: rgba(16, 185, 129, 0.35);
+
+  --color-warning: #fcd34d;
+  --color-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+
+  --color-error: #fca5a5;
+  --color-error-solid: #ef4444;
+  --color-error-solid-hover: #dc2626;
+  --color-error-bg: rgba(239, 68, 68, 0.16);
+  --color-error-border: rgba(239, 68, 68, 0.35);
+
+  --color-info: #93c5fd;
+  --color-info-bg: rgba(59, 130, 246, 0.16);
+  --color-info-border: rgba(59, 130, 246, 0.35);
+
+  --btn-primary-bg: #2563eb;
+  --btn-primary-hover: #1d4ed8;
+  --btn-primary-text: #ffffff;
+
+  --btn-secondary-bg: #182a4a;
+  --btn-secondary-hover: #21375e;
+  --btn-secondary-text: #f8fafc;
+  --btn-secondary-border: #334d78;
+
+  --btn-outline-border: #3b5582;
+  --btn-outline-text: #93c5fd;
+  --btn-outline-hover: rgba(96, 165, 250, 0.12);
+
+  --input-bg: #0e1a30;
+  --input-border: #2b4166;
+  --input-border-hover: #425e8e;
+  --input-border-focus: #60a5fa;
+  --input-focus-ring: rgba(96, 165, 250, 0.22);
+  --input-text: #f8fafc;
+  --input-placeholder: #64748b;
+  --input-disabled-bg: #162542;
+
+  --hero-bg: #111f38;
+  --hero-border: #233554;
+  --hero-text: #f8fafc;
+  --hero-subtext: #cbd5e1;
+  --hero-cta-bg: #2563eb;
+  --hero-cta-text: #ffffff;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* ========================================
+   DARK MODE THEME (OS Preference Fallback)
+   ======================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-soft: rgba(96, 165, 250, 0.14);
+    --color-primary-border: rgba(96, 165, 250, 0.4);
+    --color-secondary: #94a3b8;
+
+    --bg-page: #0b1426;
+    --bg-surface: #111f38;
+    --bg-surface-secondary: #182a4a;
+    --bg-surface-subtle: #142440;
+    --bg-surface-hover: #21375e;
+    --bg-overlay: rgba(4, 9, 20, 0.72);
+
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-inverse: #0b1426;
+    --text-accent: #60a5fa;
+
+    --border-color: #233554;
+    --border-strong: #334d78;
+    --divider-color: #1e3254;
+
+    --color-success: #6ee7b7;
+    --color-success-solid: #10b981;
+    --color-success-bg: rgba(16, 185, 129, 0.16);
+    --color-success-border: rgba(16, 185, 129, 0.35);
+
+    --color-warning: #fcd34d;
+    --color-warning-bg: rgba(245, 158, 11, 0.16);
+    --color-warning-border: rgba(245, 158, 11, 0.35);
+
+    --color-error: #fca5a5;
+    --color-error-solid: #ef4444;
+    --color-error-solid-hover: #dc2626;
+    --color-error-bg: rgba(239, 68, 68, 0.16);
+    --color-error-border: rgba(239, 68, 68, 0.35);
+
+    --color-info: #93c5fd;
+    --color-info-bg: rgba(59, 130, 246, 0.16);
+    --color-info-border: rgba(59, 130, 246, 0.35);
+
+    --btn-primary-bg: #2563eb;
+    --btn-primary-hover: #1d4ed8;
+    --btn-primary-text: #ffffff;
+
+    --btn-secondary-bg: #182a4a;
+    --btn-secondary-hover: #21375e;
+    --btn-secondary-text: #f8fafc;
+    --btn-secondary-border: #334d78;
+
+    --btn-outline-border: #3b5582;
+    --btn-outline-text: #93c5fd;
+    --btn-outline-hover: rgba(96, 165, 250, 0.12);
+
+    --input-bg: #0e1a30;
+    --input-border: #2b4166;
+    --input-border-hover: #425e8e;
+    --input-border-focus: #60a5fa;
+    --input-focus-ring: rgba(96, 165, 250, 0.22);
+    --input-text: #f8fafc;
+    --input-placeholder: #64748b;
+    --input-disabled-bg: #162542;
+
+    --hero-bg: #111f38;
+    --hero-border: #233554;
+    --hero-text: #f8fafc;
+    --hero-subtext: #cbd5e1;
+    --hero-cta-bg: #2563eb;
+    --hero-cta-text: #ffffff;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.36);
+    --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.45);
+  }
+}

@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator, model_validator
 
 
@@ -112,6 +112,9 @@ class DocumentProcessResponse(BaseModel):
     message: str
     detected_language: str
     chapter_count: int
+    document_format: Optional[str] = None
+    processing_mode: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 
 # AI Request/Response Schemas

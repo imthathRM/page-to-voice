@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAuthToken, getBaseUrl } from './apiClient';
+import { clearAuthToken, getAuthToken, getBaseUrl } from './apiClient';
 
 const baseUrl = getBaseUrl() || '';
 
@@ -39,8 +39,15 @@ axiosInstance.interceptors.response.use(
     } else if (error.message) {
       message = error.message;
     }
+    const status = error.response?.status || 0;
+    if (status === 401) {
+      clearAuthToken();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('auth:unauthorized', { detail: { message } }));
+      }
+    }
     const err = new Error(message);
-    err.status = error.response?.status || 0;
+    err.status = status;
     err.data = error.response?.data || null;
     return Promise.reject(err);
   }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import AuthProvider from './context/AuthProvider';
+import ThemeProvider from './context/ThemeProvider';
 import useAuth from './context/useAuth';
 import Navbar from './components/layout/Navbar';
 import LoginScreen from './components/screens/LoginScreen';
@@ -10,6 +11,7 @@ import UploadScreen from './components/screens/UploadScreen';
 import DocumentDetailScreen from './components/screens/DocumentDetailScreen';
 import AudioPlayer from './components/audio/AudioPlayer';
 import Alert from './components/common/Alert/Alert';
+import LoadingSpinner from './components/common/LoadingSpinner/LoadingSpinner';
 import { getBaseUrl } from './api/apiClient';
 import './App.css';
 
@@ -19,6 +21,7 @@ function AppContent() {
   const {
     user,
     isLoading,
+    isInitializing,
     authError,
     successMessage,
     login,
@@ -34,8 +37,21 @@ function AppContent() {
 
   const baseUrl = getBaseUrl() || 'http://localhost:8000';
 
-  // Determine active screen based on explicit navigation or user authentication status
-  const activeScreen = navScreen ?? (user ? 'dashboard' : 'login');
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleUnauthorized = () => setActiveAudio(null);
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, []);
+
+  // Prevent login flash during initialization and protect authenticated routes on session loss
+  const isProtectedScreen =
+    navScreen === 'dashboard' || navScreen === 'upload' || navScreen === 'document-detail';
+  const activeScreen = isInitializing
+    ? null
+    : !user && isProtectedScreen
+      ? 'login'
+      : (navScreen ?? (user ? 'dashboard' : 'login'));
 
   const handleNavigate = (screen, params = {}) => {
     clearError();
@@ -64,6 +80,17 @@ function AppContent() {
     setActiveAudio(audioData);
   };
 
+  const handleSyncPlaylist = useCallback((docId, updatedChapters) => {
+    if (!docId || !Array.isArray(updatedChapters)) return;
+    setActiveAudio((prev) => {
+      if (!prev || prev.documentId !== docId) return prev;
+      return {
+        ...prev,
+        playlist: updatedChapters,
+      };
+    });
+  }, []);
+
   const handleNextTrack = () => {
     if (!activeAudio || !activeAudio.playlist) return;
     const nextIdx = activeAudio.currentIndex + 1;
@@ -71,6 +98,7 @@ function AppContent() {
       const nextChap = activeAudio.playlist[nextIdx];
       if (nextChap.audio_file_url) {
         setActiveAudio({
+          documentId: activeAudio.documentId,
           title: nextChap.title,
           chapter_number: nextChap.chapter_number,
           audio_url: nextChap.audio_file_url,
@@ -91,6 +119,7 @@ function AppContent() {
       const prevChap = activeAudio.playlist[prevIdx];
       if (prevChap.audio_file_url) {
         setActiveAudio({
+          documentId: activeAudio.documentId,
           title: prevChap.title,
           chapter_number: prevChap.chapter_number,
           audio_url: prevChap.audio_file_url,
@@ -126,75 +155,87 @@ function AppContent() {
       />
 
       <main className="main-content">
-        {successMessage && (
-          <div className="notification-container">
-            <Alert
-              type="success"
-              title="Success"
-              onClose={clearSuccess}
-            >
-              {successMessage}
-            </Alert>
+        {isInitializing ? (
+          <div className="screen-container">
+            <div className="dashboard-loading-box">
+              <LoadingSpinner size="lg" label="Restoring session..." />
+            </div>
           </div>
-        )}
+        ) : (
+          <>
+            {successMessage && (
+              <div className="notification-container">
+                <Alert
+                  type="success"
+                  title="Success"
+                  onClose={clearSuccess}
+                >
+                  {successMessage}
+                </Alert>
+              </div>
+            )}
 
-        {/* Public Screens */}
-        {activeScreen === 'login' && (
-          <LoginScreen
-            onLogin={handleLoginSubmit}
-            onNavigateToRegister={() => handleNavigate('register')}
-            isLoading={isLoading}
-            authError={authError}
-            onClearError={clearError}
-          />
-        )}
+            {/* Public Screens */}
+            {activeScreen === 'login' && (
+              <LoginScreen
+                onLogin={handleLoginSubmit}
+                onNavigateToRegister={() => handleNavigate('register')}
+                isLoading={isLoading}
+                authError={authError}
+                onClearError={clearError}
+              />
+            )}
 
-        {activeScreen === 'register' && (
-          <RegisterScreen
-            onRegister={handleRegisterSubmit}
-            onNavigateToLogin={() => handleNavigate('login')}
-            isLoading={isLoading}
-            authError={authError}
-            onClearError={clearError}
-          />
-        )}
+            {activeScreen === 'register' && (
+              <RegisterScreen
+                onRegister={handleRegisterSubmit}
+                onNavigateToLogin={() => handleNavigate('login')}
+                isLoading={isLoading}
+                authError={authError}
+                onClearError={clearError}
+              />
+            )}
 
-        {/* Authenticated Screens */}
-        {activeScreen === 'dashboard' && (
-          <DashboardScreen
-            user={user}
-            onNavigate={handleNavigate}
-          />
-        )}
+            {/* Authenticated Screens */}
+            {activeScreen === 'dashboard' && (
+              <DashboardScreen
+                user={user}
+                onNavigate={handleNavigate}
+              />
+            )}
 
-        {activeScreen === 'upload' && (
-          <UploadScreen
-            onNavigate={handleNavigate}
-            onUploadSuccess={(doc) => handleNavigate('document-detail', { documentId: doc.id })}
-          />
-        )}
+            {activeScreen === 'upload' && (
+              <UploadScreen
+                onNavigate={handleNavigate}
+                onUploadSuccess={(doc) => handleNavigate('document-detail', { documentId: doc.id })}
+              />
+            )}
 
-        {activeScreen === 'document-detail' && (
-          <DocumentDetailScreen
-            documentId={navParams.documentId}
-            onNavigate={handleNavigate}
-            onPlayAudio={handlePlayAudio}
-          />
-        )}
+            {activeScreen === 'document-detail' && (
+              <DocumentDetailScreen
+                key={navParams.documentId}
+                documentId={navParams.documentId}
+                onNavigate={handleNavigate}
+                onPlayAudio={handlePlayAudio}
+                onSyncPlaylist={handleSyncPlaylist}
+              />
+            )}
 
-        {activeScreen === 'account' && (
-          <AccountScreen
-            user={user}
-            onLogout={handleLogoutSubmit}
-            onNavigateToLogin={() => handleNavigate('login')}
-            onNavigateToRegister={() => handleNavigate('register')}
-            isLoading={isLoading}
-          />
+            {activeScreen === 'account' && (
+              <AccountScreen
+                user={user}
+                onLogout={handleLogoutSubmit}
+                onNavigateToLogin={() => handleNavigate('login')}
+                onNavigateToRegister={() => handleNavigate('register')}
+                isLoading={isLoading}
+              />
+            )}
+          </>
         )}
       </main>
 
       {/* Global Audio Player Bar */}
-      {activeAudio && (
+      {user && activeAudio && (
         <AudioPlayer
           audio={activeAudio}
           onClose={() => setActiveAudio(null)}
@@ -219,9 +260,11 @@ function AppContent() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
